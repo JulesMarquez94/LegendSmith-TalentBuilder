@@ -391,6 +391,11 @@ function resolveAbilityWith(
     // Echo repeats casts; a second dash or teleport would read as a bug, so movement never echoes.
     echo: spec.passive || moves ? 0 : Math.max(0, stats.echo + get('echo').add),
     autocast: Math.max(0, scaled(0, get('autocast'))),
+    critCharge: spec.critCharge && {
+      name: spec.critCharge.name,
+      crits: Math.max(1, Math.round(spec.critCharge.crits + get('chargeCrits').add)),
+      max: Math.max(1, Math.round(spec.critCharge.max + get('chargeMax').add)),
+    },
     notWhileCasting: !!spec.notWhileCasting && get('whileCasting').add <= 0,
     passive: spec.passive,
     minion: spec.minion ? resolveEffectWith(tree, spec.minion, -1, stats, mods, 'minion') : undefined,

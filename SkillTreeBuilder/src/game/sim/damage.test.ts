@@ -1293,22 +1293,22 @@ describe('the Fire Staff', () => {
     run(arena, 3)
     expect(arena.resource).toBe(0)
     expect(arena.resourceRegen()).toBe(0)
-    // The first Fireball lands, restores 20, and starts the fight: 40 a second from then.
+    // The first Fireball lands, restores 20, and starts the fight: 30 a second from then.
     cast(arena, 0)
     expect(damageOf(arena, 'Fireball')).toMatchObject({ hits: 1, damage: 330 })
     expect(arena.resource).toBeCloseTo(20, 0)
     run(arena, 1)
-    expect(arena.resource).toBeCloseTo(60, 0)
+    expect(arena.resource).toBeCloseTo(50, 0)
     // 5 sec after the last hit, the fight is over and regeneration stops.
     run(arena, 4.1)
     expect(arena.inCombat).toBe(false)
     const after = arena.resource
-    expect(after).toBeCloseTo(220, -1)
+    expect(after).toBeCloseTo(170, -1)
     run(arena, 3)
     expect(arena.resource).toBe(after)
   })
 
-  it('affords a 3-point spell after about 5.5 sec of Fireballs', () => {
+  it('affords a 3-point spell after about 6.7 sec of Fireballs', () => {
     const kit = noCrits(staffKit({}, ['doom-bolt', null, null, null, null, null]))
     expect(kit.slots[1]!.cost).toBe(300)
     const arena = ready(kit)
@@ -1318,16 +1318,19 @@ describe('the Fire Staff', () => {
       arena.step(DT)
       if (firstHit < 0 && damageOf(arena, 'Fireball')) firstHit = arena.time
     }
-    expect(arena.time - firstHit).toBeGreaterThan(5)
-    expect(arena.time - firstHit).toBeLessThan(6)
+    expect(arena.time - firstHit).toBeGreaterThan(6)
+    expect(arena.time - firstHit).toBeLessThan(7.5)
   })
 
-  it('regenerates faster below 30% mana with Banked Embers', () => {
+  it('regenerates faster for the first 6 sec of each fight with Banked Embers', () => {
     const arena = ready(noCrits(staffKit({ 'banked-embers': 2 })))
+    expect(arena.resourceRegen()).toBe(0)
     cast(arena, 0)
-    expect(arena.resourceRegen()).toBe(60)
-    arena.resource = 400
-    expect(arena.resourceRegen()).toBe(40)
+    expect(arena.resourceRegen()).toBe(45)
+    // Still fighting 7.5 sec later: the embers are spent.
+    for (let i = 0; i < 5; i++) cast(arena, 0)
+    expect(arena.inCombat).toBe(true)
+    expect(arena.resourceRegen()).toBe(30)
   })
 
   it('makes every third Fireball instant and a sure crit with Flame Cadence', () => {
@@ -1355,7 +1358,7 @@ describe('the Fire Staff', () => {
   it('gives mana back on crits with Ember Siphon, at most once a second', () => {
     const arena = ready(allCrits(staffKit({ 'ember-siphon': 2 })))
     cast(arena, 0)
-    expect(gained(arena, 'Ember Siphon')).toBe(30)
+    expect(gained(arena, 'Ember Siphon')).toBe(15)
   })
 
   it('burns the target for a share of a Fireball crit with Cinders', () => {
@@ -1367,11 +1370,95 @@ describe('the Fire Staff', () => {
     expect(damageOf(arena, 'Cinders')?.damage).toBeCloseTo(0.4 * 330 * 1.5, 0)
   })
 
-  it('stokes regeneration with every Fireball hit with Bellows, up to 6 stacks', () => {
+  it('stokes regeneration with every Fireball hit with Bellows, up to 5 stacks', () => {
     const arena = ready(noCrits(staffKit({ bellows: 1 })))
     for (let i = 0; i < 3; i++) cast(arena, 0)
-    expect(arena.resourceRegen()).toBe(55)
-    for (let i = 0; i < 5; i++) cast(arena, 0)
-    expect(arena.resourceRegen()).toBe(70)
+    expect(arena.resourceRegen()).toBe(36)
+    for (let i = 0; i < 4; i++) cast(arena, 0)
+    expect(arena.resourceRegen()).toBe(40)
+  })
+})
+
+describe('Pyroblast', () => {
+  const staff = artifact('fire-staff')
+  const SLOTS = ['pyroblast', null, null, null, null, null]
+  const pyroKit = (ranks: Record<string, number> = {}) => kitFor(staff, SLOTS, { pyroblast: ranks })
+  /** Every hit a crit, buffs or not: 100% critical chance on the sheet as well as on the slots. */
+  const sureCrits = (kit: Kit): Kit => ({
+    ...kit,
+    character: { ...kit.character, stats: { ...kit.character.stats, crit: 100 } },
+    slots: kit.slots.map((a) => a && { ...a, effects: a.effects.map((e) => ({ ...e, critChance: 100 })) }),
+  })
+  const ready = (kit: Kit) => {
+    const arena = new Arena(kit, DUMMIES, { seed: 1 })
+    arena.player.pos = { x: 30, y: 40 }
+    arena.resource = 1000
+    return arena
+  }
+  const overheat = (arena: Arena) => arena.buffs.find((b) => b.id === 'pyroblast:charge')?.stacks ?? 0
+
+  it('is a 4 sec cast for 300 mana on the Fire Staff that hits for 1,800', () => {
+    const arena = ready(noCrits(pyroKit()))
+    expect(arena.current(1)!.castTime).toBe(4)
+    expect(arena.current(1)!.cost).toBe(300)
+    cast(arena, 1)
+    expect(damageOf(arena, 'Pyroblast')).toMatchObject({ hits: 1, damage: 1800 })
+  })
+
+  it('becomes instant for a stack of Overheat every 10 direct-damage crits, up to 2, one used per cast', () => {
+    const arena = ready(sureCrits(pyroKit()))
+    for (let i = 0; i < 9; i++) cast(arena, 0)
+    expect(overheat(arena)).toBe(0)
+    expect(arena.chargeProgress('pyroblast')).toBe(9)
+    cast(arena, 0)
+    expect(overheat(arena)).toBe(1)
+    expect(arena.current(1)!.castTime).toBe(0)
+    for (let i = 0; i < 20; i++) cast(arena, 0)
+    expect(overheat(arena)).toBe(2)
+    arena.resource = 1000
+    arena.press(1)
+    arena.step(DT)
+    expect(arena.cast).toBeNull()
+    expect(damageOf(arena, 'Pyroblast')?.hits).toBe(1)
+    expect(overheat(arena)).toBe(1)
+  })
+
+  it('needs fewer crits with Quick Ignition and holds more stacks with Deep Overheat', () => {
+    const a = pyroKit({ 'quick-ignition': 2, 'deep-overheat': 2 }).slots[1]!
+    expect(a.critCharge).toEqual({ name: 'Overheat', crits: 6, max: 4 })
+  })
+
+  it('casts slower and hits harder with Slow Burn, and costs less with Lean Burn', () => {
+    const a = pyroKit({ 'slow-burn': 2, 'lean-burn': 2 }).slots[1]!
+    expect(a.castTime).toBe(5)
+    expect(a.effects[0].amount).toBeCloseTo(1800 * 1.3)
+    expect(a.cost).toBeCloseTo(210)
+  })
+
+  it('gives 40% haste after a full cast with Pyre Rush, not after an instant one', () => {
+    const arena = ready(noCrits(pyroKit({ 'pyre-rush': 1 })))
+    cast(arena, 1)
+    expect(arena.buffs.find((b) => b.id === 'pyre-rush')?.stats.haste).toBe(40)
+    const crits = ready(sureCrits(pyroKit({ 'pyre-rush': 1, 'quick-ignition': 2 })))
+    // Quick Ignition 2: a stack every 6 crits.
+    for (let i = 0; i < 6; i++) cast(crits, 0)
+    expect(overheat(crits)).toBe(1)
+    crits.press(1)
+    crits.step(DT)
+    expect(damageOf(crits, 'Pyroblast')?.hits).toBe(1)
+    expect(crits.buffs.some((b) => b.id === 'pyre-rush')).toBe(false)
+  })
+
+  it('always crits with Certain Ruin, and turns your critical chance into damage', () => {
+    const a = pyroKit({ 'certain-ruin': 1 }).slots[1]!
+    expect(a.effects[0].critChance).toBe(100)
+    // 5% critical chance from the sheet: 5% more damage.
+    expect(a.effects[0].amount).toBeCloseTo(1800 * 1.05)
+  })
+
+  it('gives back half its cost on a crit with Fuel the Pyre', () => {
+    const arena = ready(sureCrits(pyroKit({ 'fuel-the-pyre': 2 })))
+    cast(arena, 1)
+    expect(arena.meter.resourceGained.get('Fuel the Pyre')).toBe(150)
   })
 })

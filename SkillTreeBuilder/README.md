@@ -106,6 +106,40 @@ below with its role.
 - Click to learn, right-click (or Shift-click) to unlearn. A point can't come back out while
   something below still depends on it.
 
+## Pacing
+
+Jules's rules (29 Nov 2026), for every weapon and role:
+- A **3-point spell** (Aimed Shot's size) takes about **6 sec of combat** to afford, untalented. A
+  weapon that **regenerates on its own** takes about **7**: it keeps gaining while it moves or does
+  something else (the Fire Staff).
+- Talents raise generation by **50% at most**: the best build in a weapon's own tree affords that spell
+  in no less than two thirds of the time (6 sec → 4, 7 → 4.7).
+
+`src/game/sim/pacing.ts` measures it in the arena instead of on paper, so everything that feeds the
+resource counts: regeneration, gains, crit procs, refunds, cheaper spells, faster casts. The weapon
+starts empty at level 60 with no gear, uses its main attack, and casts a do-nothing 3-point spell
+whenever it can afford it (healers: one of 130 mana on the staff, 100 light on the Tome of Dawn).
+**Steady** is the seconds per spell once the fight is going; **opener** the seconds from the first
+cast to the first spell. `fullBuilds` lists every way to spend 10 points in a tree, and
+`pacing.test.ts` holds the Fire Staff to both rules. The other weapons, measured on 29 Nov (not yet
+changed: Jules decides):
+
+| Weapon | Steady, untalented | Best build | Faster by | Within 50%? |
+| --- | --- | --- | --- | --- |
+| Fire Staff | 7.2 sec | 5.0 sec | 46% | yes |
+| Tome of Summoning | 7.1 sec | 3.8 sec | 86% | no |
+| Ashwood Longbow | 5.6 sec | 2.7 sec | 109% | no |
+| Twin Daggers | 4.1 sec | 3.3 sec | 25% | yes |
+| Spear | 3.0 sec | 1.8 sec | 63% | no |
+| Lifewarden Staff (130 mana) | 6.8 sec | 4.2 sec | 61% | no |
+| Tome of Dawn (100 light) | 6.6 sec | 4.7 sec | 40% | yes |
+| Sword & Shield (hit by a boss) | 2.8 sec | 2.0 sec | 39% | yes |
+| Greatsword (hit by a boss) | 5.1 sec | 2.6 sec | 96% | no |
+
+The tanks are measured against the dungeon boss swinging at them (it can't die, nobody else does
+anything), since their resource comes from being hit. The Lifewarden Staff's best opener is 3 times
+faster (Lightspeed and Afterglow), but it starts full, so its opener matters little.
+
 ## The healer kit
 
 The **Lifewarden Staff** uses mana: 1,000 to start, 8 back per second, and its main attack, Radiant
@@ -269,33 +303,55 @@ The new mechanics behind it:
 | Damage (pick 3) | Plague (free; rotates the Pox, Blight and Malady DoTs), Harvest (instant, 5 imps, no cooldown; hits every enemy once per DoT on it), Festering Rot (3 imps; a stack of a small DoT, each on its own 24 sec timer), Miasma (5 imps, 30 sec cooldown; a 3 sec cloud that gives everyone inside a stack of Pox every second), Necrotic Explosion (area burst), Ashfall (a damaging zone) |
 | Ultimate | Fervor (you and your group gain 30% haste for 20 sec), Blood Frenzy (+20% haste for you for 30 sec, 3 min cooldown) |
 
-The **Fire Staff** (29 Nov 2026, first talents for Jules to test) is the ranged caster on mana, and
-the first weapon whose resource **regenerates only in combat** (`regenInCombat`). Mana **starts empty**
-(1,000 at most) and comes back 40 a second from the first hit you or your group deal or take until
-5 sec after the last; out of combat it stays where it is. Its main attack, **Fireball**, is a 1.5 sec
-cast for 330 that restores 20 mana: a little, as most of the mana is the regeneration. A point is
-100 mana (`unit: 100`), so a 3-point spell (Doom Bolt, Aimed Shot's size) costs 300 and takes about
-5.5 sec of combat to afford, as three arrows do on the bow or three imps on the book. The arena's
-mana bar says "(out of combat)" while it can't regenerate. Its tree:
+The **Fire Staff** (29 Nov 2026, talents for Jules to test) is the ranged caster on mana, and the
+first weapon whose resource **regenerates only in combat** (`regenInCombat`). Mana **starts empty**
+(1,000 at most) and comes back 30 a second from the first hit you or your group deal or take until
+5 sec after the last; out of combat it stops and stays where it is (Jules: no drain). Its main attack,
+**Fireball**, is a 1.5 sec cast for 330 that restores 20 mana: a little, as most of the mana is the
+regeneration. A point is 100 mana (`unit: 100`), so a 3-point spell costs 300: about 7 sec of combat
+untalented (see **Pacing**). The arena's mana bar says "(out of combat)" while it can't regenerate.
+Its tree:
 
 | Row | Talent | Ranks | What it does |
 | --- | --- | --- | --- |
 | 1 | Kindling | 2 | +3/6% critical chance |
-| 1 | Smoulder | 2 | 5/10 more mana per sec in combat |
+| 1 | Smoulder | 2 | 2/4 more mana per sec in combat |
 | 1 | Searing Heat | 3 | Your direct damage deals 4/8/12% more |
 | 2 | Fire Sight (needs Kindling) | 2 | Your direct damage has +4/8% critical chance |
-| 2 | Banked Embers (needs Smoulder) | 2 | Below 30% mana, you regenerate 25/50% faster |
+| 2 | Banked Embers (needs Smoulder) | 2 | For the first 6 sec of each fight, 8/15 more mana per sec |
 | 2 | Cinders (needs Searing Heat) | 2 | A Fireball crit burns its target for 20/40% of the hit over 4 sec |
 | 3 | Flame Cadence (needs Fire Sight) | 1 | Every third Fireball is instant and certain to crit |
-| 3 | Ember Siphon | 2 | Every crit of your damage gives back 15/30 mana, at most once a second |
+| 3 | Ember Siphon | 2 | Every crit of your damage gives back 8/15 mana, at most once a second |
 | 3 | Flashpoint (needs Cinders) | 1 | +30% critical damage: crits land for 180% instead of 150% |
-| 4 | Bellows (needs Ember Siphon) | 1 | Keystone: every Fireball hit adds 5 mana per sec for 10 sec, up to 6 stacks (30 more per sec) |
+| 4 | Bellows (needs Ember Siphon) | 1 | Keystone: every Fireball hit adds 2 mana per sec for 10 sec, up to 5 stacks (10 more per sec) |
 
 New in the sim for it: `regenInCombat` on an artifact (the arena tracks combat: any hit dealt or
-taken, by you or the bots, keeps you in it for 5 sec), and `startCount` on a proc that counts with
-`every`, so Flame Cadence's buff comes with the 2nd Fireball and lands on the 3rd, 6th, 9th. Its
-own spells in the game (Pyroblast, Fire Beam, Rain of Fire) are not on the builder yet: it casts the
-shared damage spells for now.
+taken, by you or the bots, keeps you in it for 5 sec), an `engage` event when a fight starts (Banked
+Embers), and `startCount` on a proc that counts with `every`, so Flame Cadence's buff comes with the
+2nd Fireball and lands on the 3rd, 6th, 9th.
+
+**Pyroblast** (Jules's design, made for the Fire Staff; it needs a staff) is the big hit: a 4 sec cast
+for 300 mana (3 points) that hits for 1,800. Built in, **Overheat**: every 10 critical strikes of your
+direct damage, from any ability, give a stack (up to 2) that makes your next Pyroblast instant; each
+instant cast uses one stack. Its tree:
+
+| Row | Talent | Ranks | What it does |
+| --- | --- | --- | --- |
+| 1 | White Heat | 3 | Pyroblast's crits deal 15/30/45% more damage |
+| 1 | Lean Burn | 2 | Pyroblast costs 15/30% less |
+| 1 | Slow Burn | 2 | Pyroblast takes 0.5/1 sec longer to cast and deals 15/30% more damage |
+| 2 | Fuel the Pyre (needs White Heat) | 2 | A Pyroblast crit gives back 25/50% of its cost |
+| 2 | Quick Ignition | 2 | Overheat needs 2/4 fewer crits per stack (8 or 6) |
+| 2 | Searing Burst | 3 | 10/20/30% of each hit splashes onto every other enemy within 8 yd |
+| 3 | Deep Overheat (needs Quick Ignition) | 2 | Overheat holds 1/2 more stacks (3 or 4) |
+| 4 | Certain Ruin (needs Fuel the Pyre) | 1 | Apex: Pyroblast always crits, and your critical chance raises its damage by as much instead |
+| 4 | Pyre Rush (needs Slow Burn) | 1 | Apex: a Pyroblast cast in full (not made instant) gives you 40% haste for 8 sec |
+
+Fuel the Pyre and Searing Burst are Claude's fill; the rest is Jules's list. New in the sim for it:
+`critCharge` on an ability (crits counted per ability; talents change `chargeCrits` and `chargeMax`),
+`consumesOne` on a buff (a cast uses one stack, not all), and a `fullCast` condition (Pyre Rush). The
+Certain Ruin bonus counts the critical chance on your sheet, not Fire Sight's bonus on direct damage.
+The staff's other spells in the game (Fire Beam, Rain of Fire) are not on the builder yet.
 
 The **Twin Daggers** build combo points (up to 6) with Quick Strike: hold the key to keep striking.
 Fan of Knives and Backstab build them too. **Combo points pay in steps**: an ability that costs 2

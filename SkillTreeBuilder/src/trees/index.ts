@@ -12,6 +12,7 @@ import { volley } from './volley.ts'
 import { festeringWound } from './wound.ts'
 import { backstab, eviscerate, fanOfKnives, rupture, twinDaggers } from './daggers.ts'
 import { fervor } from './fervor.ts'
+import { pyroblast } from './fire/pyroblast.ts'
 import { fireStaff } from './fire/staff.ts'
 import { tomeOfDawn } from './healer/dawn.ts'
 import { bloom, chainHeal, conduit, healingRain, mend, renew } from './healer/heals.ts'
@@ -91,6 +92,8 @@ export const TREES: readonly TreeDef[] = [
   rupture,
   fanOfKnives,
   backstab,
+  // Fire Staff
+  pyroblast,
   // Bow
   aimedShot,
   multiShot,

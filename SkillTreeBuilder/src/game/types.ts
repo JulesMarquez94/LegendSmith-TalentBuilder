@@ -115,6 +115,10 @@ export type AbilityKey =
   | 'autocast'
   /** Above 0, an ability that's `notWhileCasting` can be used mid-cast after all (Teleport's Spellstride). */
   | 'whileCasting'
+  /** Crit charges: how many crits of your direct damage give one (Pyroblast's Overheat: 10). */
+  | 'chargeCrits'
+  /** Crit charges: how many it holds at once (Overheat: 2). */
+  | 'chargeMax'
 
 /** Numbers that belong to one effect of an ability. Talents aim these at the effect's tags. */
 export type EffectKey =
@@ -203,6 +207,8 @@ export const ABILITY_KEYS: ReadonlySet<ValueKey> = new Set<ValueKey>([
   'surplus',
   'autocast',
   'whileCasting',
+  'chargeCrits',
+  'chargeMax',
 ])
 
 export type EffectType =
@@ -274,6 +280,8 @@ export interface BuffSpec {
   lostUnless?: Match
   /** Another stack doesn't refresh its timer: every stack ends when the first one does (Dark Bargain). */
   keepsTimer?: boolean
+  /** With `consumeOn`: a cast uses up one stack, not all of them (Overheat). */
+  consumesOne?: boolean
 }
 
 /** One piece of what an ability does. Only the fields its type uses matter. */
@@ -397,6 +405,8 @@ export interface Condition {
   alone?: Match
   /** The bonus counts once for each minion you command, Overlords aside (Lord of the Legion). */
   perMinion?: boolean
+  /** The cast took its full cast time: it wasn't made instant (Pyre Rush). Procs on `cast` only. */
+  fullCast?: boolean
 }
 
 export interface ModMechanic {
@@ -444,6 +454,8 @@ export type EventKind =
   | 'hurt'
   /** You or an ally drops below 15% health (and is still alive). Tagged `low-health`. */
   | 'lowHealth'
+  /** A fight starts: the first hit you or your group deal or take out of combat. Tagged `engage`. */
+  | 'engage'
 
 export type Action =
   /**
@@ -567,6 +579,12 @@ export interface AbilitySpec {
   notWhileCasting?: boolean
   /** A passive: its effects fire on this event instead of being cast. */
   passive?: { on: EventKind; match: Match }
+  /**
+   * Crit charges, built in: every `crits` critical strikes of your direct damage (any ability's) give a
+   * charge, up to `max`, and each makes your next cast of this ability instant (Pyroblast's Overheat).
+   * Talents change them with `chargeCrits` and `chargeMax`.
+   */
+  critCharge?: { name: string; crits: number; max: number }
   /** For an artifact whose resource is minions: what each one does (one minion per point of resource). */
   minion?: EffectSpec
   effects: EffectSpec[]
@@ -681,6 +699,8 @@ export interface ResolvedAbility {
   echo: number
   /** Above 0, it's passive: it goes off on its own every this many seconds, for free. */
   autocast: number
+  /** Crit charges that make it instant, with talents applied (Overheat). */
+  critCharge?: { name: string; crits: number; max: number }
   /** Can't be used while you cast. */
   notWhileCasting: boolean
   passive?: { on: EventKind; match: Match }
