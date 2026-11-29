@@ -342,7 +342,7 @@ Embers), and `startCount` on a proc that counts with `every`, so Flame Cadence's
 2nd Fireball and lands on the 3rd, 6th, 9th.
 
 **Inferno Orb** (Jules's design, made for the Fire Staff; it needs a staff) is the big hit: a 4 sec cast
-for 300 mana (3 points) that hits for 1,800. Built in, **Overheat**: every 10 critical strikes of your
+for 300 mana (3 points) that hits for 1,800. Built in, **Overheat**: every 8 (10 at first) critical strikes of your
 direct damage, from any ability, give a stack (up to 2) that makes your next Inferno Orb instant; each
 instant cast uses one stack. Its tree:
 
@@ -351,20 +351,21 @@ instant cast uses one stack. Its tree:
 | 1 | White Heat | 3 | Inferno Orb's crits deal 15/30/45% more damage |
 | 1 | Lean Burn | 2 | Inferno Orb costs 15/30% less |
 | 1 | Slow Burn | 2 | Inferno Orb takes 0.5/1 sec longer to cast and deals 15/30% more damage |
-| 2 | Fuel the Pyre (needs White Heat) | 2 | A Inferno Orb crit gives back 25/50% of its cost |
-| 2 | Quick Ignition | 2 | Overheat needs 2/4 fewer crits per stack (8 or 6) |
+| 2 | Afterburn (needs White Heat) | 2 | Its target burns for 15/30% of the hit over 6 sec |
+| 2 | Quick Ignition | 2 | Overheat needs 2/4 fewer crits per stack (6 or 4) |
 | 2 | Searing Burst | 3 | 10/20/30% of each hit splashes onto every other enemy within 8 yd |
 | 3 | Deep Overheat (needs Quick Ignition) | 2 | Overheat holds 1/2 more stacks (3 or 4) |
 | 4 | Certain Ruin (needs Fuel the Pyre) | 1 | Apex: Inferno Orb always crits, and your critical chance raises its damage by as much instead |
 | 4 | Pyre Rush (needs Slow Burn) | 1 | Apex: a Inferno Orb cast in full (not made instant) gives you 40% haste for 8 sec |
 
-Fuel the Pyre and Searing Burst are Claude's fill; the rest is Jules's list. New in the sim for it:
+Afterburn and Searing Burst are Claude's fill (Afterburn replaced Fuel the Pyre, a refund: Jules, no talent of a spell gives
+resource back); the rest is Jules's list. New in the sim for it:
 `critCharge` on an ability (crits counted per ability; talents change `chargeCrits` and `chargeMax`),
 `consumesOne` on a buff (a cast uses one stack, not all), and a `fullCast` condition (Pyre Rush). The
 Certain Ruin bonus counts the critical chance on your sheet, not Fire Sight's bonus on direct damage.
 
 **Ember Flurry** (Jules's design; the game's "Fire Beam", renamed) is the builder's first **channel**: a
-small fireball at the enemy nearest your crosshair every 0.25 sec, 120 each, for 100 mana (1 point)
+small fireball at the enemy nearest your crosshair every 0.25 sec, 200 each, for 300 mana (3 points; it was 1)
 every second. A channel has **no set length**: it drains your resource every second, paid as each
 second starts, until you run out or stop it (press it again, move, or use another ability once the
 global cooldown allows), and haste makes its ticks come faster. The arena's cast bar drains with your
@@ -378,11 +379,11 @@ nobody (its lingering falls and talents' extra hits land there too). Its tree:
 | 1 | Lean Stream | 2 | Costs 10/20% less every second |
 | 1 | Searing Embers | 3 | Its fireballs deal 5/10/15% more damage |
 | 1 | Quick Flurry | 2 | Its fireballs come 8/16% faster |
-| 2 | Spark Return (needs Lean Stream) | 2 | Each crit gives back 0.5/1% of your maximum resource |
+| 2 | Hot Embers (needs Lean Stream) | 2 | Its fireballs have +4/8% critical chance |
 | 2 | Blazing Core (needs Searing Embers) | 2 | Its crits deal 20/40% more damage |
 | 2 | Scattering Sparks | 3 | 10/20/30% of each hit splashes onto every other enemy within 8 yd |
-| 3 | Fuel Line (needs Spark Return) | 2 | While you channel it, 0.5/1% of your maximum resource more every second |
-| 4 | Rising Inferno (needs Blazing Core) | 1 | Apex: every fireball makes the next ones deal 2% more, up to 25 times (50%); lost when you stop |
+| 3 | Smouldering Wake (needs Hot Embers) | 2 | Each fireball leaves a burn, 15/30 a sec for 4 sec, each on its own timer |
+| 4 | Rising Inferno (needs Blazing Core) | 1 | Apex: every fireball makes the next ones deal 3% more, up to 15 times (45%); lost when you stop |
 | 4 | Meteor Fall (needs Scattering Sparks) | 1 | Apex: each fireball has a 5% chance to call a fire meteor down: 600 to its target and every enemy within 4 yd |
 
 Lean Stream, Searing Embers and the two apex talents are Jules's; the rest is Claude's fill. New in the
@@ -390,7 +391,7 @@ sim for it: `channel` on an ability (seconds between ticks; its `cost` is per se
 (% faster ticks) and `untilChannelEnds` on a buff.
 
 **Rain of Fire** (Jules's design) is the area channel: fire falls on the enemy nearest your crosshair and
-every enemy within 7.8 yd of it once a second, 200 each, and each fall takes 60 mana (0.6 points): it
+every enemy within 7.8 yd of it once a second, 300 each, and each fall takes 200 mana (2 points; it was 0.6): it
 pays **with every tick** (`channelPay: 'tick'`), so a faster rain spends faster. Its area is a quarter
 smaller than the game's first version (10.4); Wide Storm gives it back. Its tree:
 
@@ -400,13 +401,19 @@ smaller than the game's first version (10.4); Wide Storm gives it back. Its tree
 | 1 | Lean Clouds | 2 | Each fall costs 10/20% less |
 | 1 | Quickfall | 2 | It falls (and pays) every 0.9/0.8 sec instead of every 1 sec |
 | 2 | Blistering Heat (needs Wildfire) | 3 | +4/8/12% critical chance |
-| 2 | Ash Cloud (needs Lean Clouds) | 2 | Each enemy it hits gives back 0.2/0.4% of your maximum resource |
+| 2 | Searing Finish (needs Lean Clouds) | 2 | It deals 10/20% more to enemies below 50% health |
 | 2 | Wide Storm | 2 | Its area is 1.3/2.6 yd wider (10.4 at most) |
 | 3 | Fire Within (needs Blistering Heat) | 2 | Its crits deal 20/40% more damage |
 | 4 | Inferno Crown (needs Fire Within) | 1 | Apex: every 5th fall brings down a great fireball, 3 falls' worth (600) to every enemy in its area |
 | 4 | Lingering Blaze (needs Wide Storm) | 1 | Apex: it keeps falling 3 sec after you stop, for free, but then has a 3 sec cooldown |
 
 Wildfire, Lean Clouds, Quickfall, Wide Storm and Lingering Blaze are Jules's; the rest is Claude's fill.
+
+**Channel costs** (29 Nov, Jules: "mana generation is too strong and the channels do not consume enough resource, scale it
+thinking of imps"): a channel spends points the way the book spends imps, so a full bar (10 points) lasts a burst, not a
+stance: Ember Flurry 3 points a second (about 4 sec from full), Rain of Fire 2 points a fall (about 6). Their hits grew to
+match (200 a fireball, 300 a fall). And no talent of a spell gives resource back (Fuel the Pyre, Spark Return, Fuel Line and
+Ash Cloud became Afterburn, Hot Embers, Smouldering Wake and Searing Finish): only a weapon's own tree may.
 New in the sim for it: `channelPay`, `linger` (seconds a channel keeps ticking for free after it ends),
 a channel's cooldown starting when it ends, and a `tick` event for every channel tick (Inferno Crown).
 
@@ -513,10 +520,27 @@ with that:
 - **Residual Power** gives back part of what it spent, and **Final Word** adds damage per DoT on the
   target (it counts them before Devour eats them).
 
-**Volley** (made for the bow, any damage weapon can cast it): for 10 sec, every ranged hit on a single
-enemy (Swift Arrow, Aimed Shot, Doom Bolt) also hits every enemy within 8 yd of it for 30% of the
-damage. Melee strikes and area damage don't splash. Its extra hits are tagged `splash` and `aoe`, so its
-talents (resource and cooldown per extra hit) and area-damage talents reach them.
+**Volley** (made for the bow, any damage weapon can cast it; redesigned by Jules on 29 Nov) is free, off the global
+cooldown, on an 8 sec cooldown: your next **single-target spell** (its damage lands on the enemy nearest your crosshair
+alone; the main attack counts) also hits the **2 enemies nearest its target** (within 8 yd of it), but **costs twice as
+much**. Its tree:
+
+| Row | Talent | Ranks | What it does |
+| --- | --- | --- | --- |
+| 1 | Light Quiver | 2 | The cost increase is 30/60% smaller (70% or 40% more) |
+| 1 | Spread Shot | 3 | 1/2/3 more targets |
+| 1 | Quick Draw | 2 | Cooldown 1/2 sec shorter |
+| 2 | Ready, Aim (needs Light Quiver) | 2 | The changed spell casts 15/30% faster |
+| 2 | Heavy Volley (needs Spread Shot) | 3 | The changed spell deals 5/10/15% more, to every enemy it hits |
+| 2 | Lasting Volley (needs Quick Draw) | 2 | It waits 5/10 sec longer for your next spell |
+| 3 | Swift Volley (needs Ready, Aim) | 2 | Using it gives +10/20% haste for 4 sec |
+| 3 | Twin Volley (needs Lasting Volley) | 1 | 2 charges |
+| 4 | Rapid Nock (needs Twin Volley) | 1 | Apex: when your main attack spends it, 7 sec come off its cooldown (8: 1 left) |
+
+Light Quiver, Spread Shot and Rapid Nock are Jules's; the rest is Claude's fill. New in the sim for it: a `single-target`
+tag on single-target spells and their hits, `targets` on a single-target hit (the nearest enemies within 8 yd of the
+target), and a `consumed` condition (the cast used up this buff). A channel doesn't use it up as it starts: its ticks get it
+while it lasts. The old Volley (a 10 sec splash) is gone; the `splash` stat stays for gear.
 
 **Blood Frenzy** is the damage dealer's ultimate: instant, free, a 3 min cooldown, and +20% haste for
 you for 30 sec (`src/trees/blood.ts`). Its tree: Bloodlust (+5/10% more haste), Lingering Rage (+5/10

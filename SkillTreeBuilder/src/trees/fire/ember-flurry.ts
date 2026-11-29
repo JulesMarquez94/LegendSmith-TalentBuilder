@@ -1,10 +1,12 @@
 import { counted, int, pct, sec, yd } from '../../game/format.ts'
 import type { TreeDef } from '../../talents/types.ts'
-import { apply, buff, damage, more, plus, proc, restoreShare, talent } from '../authoring.ts'
+import { apply, buff, damage, dot, more, plus, proc, talent } from '../authoring.ts'
 
 // Ember Flurry (Jules, 29 Nov 2026; the game's "Fire Beam"): a channel that throws a small fireball at the
 // enemy nearest your crosshair every 0.25 sec. Like every channel it has no set length: it drains your
-// mana every second until you run out or stop it, and haste makes the fireballs come faster. Jules's
+// mana every second until you run out or stop it, and haste makes the fireballs come faster. It costs
+// 3 points a second (Jules: "the channels do not consume enough"; think of it as spending imps): a full
+// bar lasts about 4 sec, so it is a burst, not a stance. No talent of a spell gives resource back. Jules's
 // talents: a cheaper channel, more damage, and two apex talents (stacks of damage that grow while you
 // channel and go when you stop; a chance on every fireball to call down a fire meteor). The rest is
 // Claude's fill. It throws fire from a staff, so it needs one; its talents aim only at itself.
@@ -12,8 +14,11 @@ import { apply, buff, damage, more, plus, proc, restoreShare, talent } from '../
 /** Its fireballs, and nothing else: the meteor and splashes don't count toward the procs. */
 const FIREBALL = { all: ['ember-flurry', 'ember'] } as const
 
-/** Rising Inferno: % more damage per fireball while you channel, and the most stacks. */
-const RISING = { pct: 2, stacks: 25 }
+/** Rising Inferno: % more damage per fireball while you channel, and the most stacks (a full bar is about 15 fireballs). */
+const RISING = { pct: 3, stacks: 15 }
+
+/** Smouldering Wake: each fireball's burn, a tick a second, each on its own timer. */
+const WAKE = 4
 
 /** Meteor Fall: the chance per fireball, its hit and its reach. */
 const METEOR = { chance: 5, amount: 600, radius: 4 }
@@ -37,11 +42,11 @@ export const emberFlurry: TreeDef = {
   },
   spec: {
     tags: ['ranged'],
-    // A point (100 mana) every second it runs.
-    cost: 1,
+    // 3 points (300 mana) every second it runs.
+    cost: 3,
     channel: 0.25,
     range: 40,
-    effects: [{ type: 'damage', amount: 120, tags: ['ember'] }],
+    effects: [{ type: 'damage', amount: 200, tags: ['ember'] }],
     text: (a) => {
       const e = a.effects[0]
       const splash = e.splash > 0 ? ` ${pct(e.splash)}% of each splashes onto every other enemy within 8 yd.` : ''
@@ -85,14 +90,14 @@ export const emberFlurry: TreeDef = {
 
     // Row 2
     talent({
-      id: 'spark-return',
-      name: 'Spark Return',
+      id: 'hot-embers',
+      name: 'Hot Embers',
       row: 1,
       col: 0,
       requires: 'lean-stream',
-      per: [0.5, 1],
-      text: "Each of Ember Flurry's critical strikes gives back {}% of your maximum @resource.",
-      does: (v) => [proc('crit', 'ember-flurry', [restoreShare(v)])],
+      per: [4, 8],
+      text: "Ember Flurry's fireballs have +{}% critical chance.",
+      does: (v) => [plus('critChance', 'ember-flurry', v)],
     }),
     talent({
       id: 'blazing-core',
@@ -116,17 +121,15 @@ export const emberFlurry: TreeDef = {
 
     // Row 3
     talent({
-      id: 'fuel-line',
-      name: 'Fuel Line',
+      id: 'smouldering-wake',
+      name: 'Smouldering Wake',
       row: 2,
       col: 0,
-      requires: 'spark-return',
-      per: [0.5, 1],
-      text: 'While you channel Ember Flurry, you regenerate {}% of your maximum @resource more every second.',
+      requires: 'hot-embers',
+      per: [15, 30],
+      text: `Each fireball of Ember Flurry leaves its target burning: {} damage every sec for ${WAKE} sec, each burn on its own timer.`,
       does: (v) => [
-        proc('cast', 'ember-flurry', [
-          buff({ id: 'fuel-line', name: 'Fuel Line', duration: Infinity, untilChannelEnds: true, stats: { resourceRegenPct: v } }),
-        ]),
+        proc('hit', FIREBALL, [apply(dot(v, WAKE, 1, 'event', { name: 'Smouldering Wake', rolling: true, fixedDuration: true }))]),
       ],
     }),
 

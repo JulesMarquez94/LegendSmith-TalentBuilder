@@ -415,6 +415,8 @@ export interface Condition {
   perMinion?: boolean
   /** The cast took its full cast time: it wasn't made instant (Pyre Rush). Procs on `cast` only. */
   fullCast?: boolean
+  /** The cast used up the buff with this id (Rapid Nock: your main attack spent Volley). Procs on `cast` only. */
+  consumed?: string
 }
 
 export interface ModMechanic {

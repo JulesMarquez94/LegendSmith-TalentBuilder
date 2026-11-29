@@ -234,6 +234,8 @@ function effectTags(tree: TreeDef, effect: EffectSpec): Set<Tag> {
   else if (HEALING.has(family)) tags.add('healing')
   if (DAMAGING.has(family)) tags.add('damage')
   if (effect.type === 'damage' && (effect.radius ?? 0) > 0) tags.add('aoe')
+  // A single-target hit (Volley gives those more targets).
+  else if (effect.type === 'damage' && (effect.target ?? 'target') === 'target') tags.add('single-target')
   if (isSpell(tree)) tags.add('spell')
   return tags
 }
@@ -366,6 +368,10 @@ function resolveAbilityWith(
   if (effects.some(({ effect }) => HEALING.has(FAMILY_OF[effect.type]) && !effect.hostile)) tags.add('healing')
   if (effects.some(({ effect }) => DAMAGING.has(FAMILY_OF[effect.type]) || effect.hostile)) tags.add('damage')
   if (isSpell(tree)) tags.add('spell')
+  // A single-target spell: its damage lands on the enemy nearest your crosshair alone (Volley changes those).
+  const single = ({ effect }: { effect: EffectSpec }) =>
+    effect.type === 'damage' && (effect.target ?? 'target') === 'target' && !((effect.radius ?? 0) > 0)
+  if (effects.some(single)) tags.add('single-target')
   const get = (key: ValueKey) => sum(mods, key, tags, stats)
   const haste = 1 + stats.haste / 100
   const baseGcd = spec.gcd ?? 1

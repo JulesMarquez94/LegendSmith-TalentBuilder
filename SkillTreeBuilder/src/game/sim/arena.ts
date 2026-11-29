@@ -300,6 +300,8 @@ export interface Casting {
   /** Infinity for a channel: it runs until stopped or unpaid. */
   end: number
   castId: number
+  /** The buffs it used up as it began. */
+  consumed?: ReadonlySet<string>
   /**
    * A channel's state: when its next tick lands and its next second is paid, what you had when it began, and what it
    * aims at: the enemy it locked on (single target) or the spot it was placed on (area).
@@ -392,6 +394,8 @@ interface CastContext {
   lockedEnemy?: Enemy
   /** An area channel's spot on the ground: its ticks land there, whoever stands in it (it doesn't follow anyone). */
   point?: Vec
+  /** The buffs this cast used up (Rapid Nock: the main attack spent Volley). */
+  consumed?: ReadonlySet<string>
 }
 
 interface GameEvent {
@@ -746,7 +750,7 @@ export class Arena {
     if (this.cast && this.time >= this.cast.end) {
       const c = this.cast
       this.cast = null
-      this.finish(c.ability, c.castId, c.cost, input, c.steps)
+      this.finish(c.ability, c.castId, c.cost, input, c.steps, c.consumed)
     }
     this.useRequested(input)
     this.syncImps()
@@ -830,7 +834,8 @@ export class Arena {
 
     // Buffs that change this cast are used up by it (Surge of Light, Momentum, Latent Charge…), one
     // stack at a time for some (Overheat), and buffs kept only by one kind of ability (Rapid Fire) are
-    // lost to any other.
+    // lost to any other. Which ones it used up goes with the cast (Rapid Nock asks).
+    const consumed = new Set(this.buffs.filter((b) => b.consumeOn && matches(b.consumeOn, a.tags)).map((b) => b.id))
     this.buffs = this.buffs.flatMap((b) => {
       if (b.lostUnless && !matches(b.lostUnless, a.tags)) return []
       if (!(b.consumeOn && matches(b.consumeOn, a.tags))) return [b]
@@ -861,8 +866,8 @@ export class Arena {
     }
     const castId = ++this.castCounter
     if (a.castTime > 0) {
-      this.cast = { slot, ability: a, cost, steps, start: this.time, end: this.time + a.castTime, castId }
-    } else this.finish(a, castId, cost, input, steps)
+      this.cast = { slot, ability: a, cost, steps, start: this.time, end: this.time + a.castTime, castId, consumed }
+    } else this.finish(a, castId, cost, input, steps, consumed)
     return 'ok'
   }
 
@@ -997,8 +1002,8 @@ export class Arena {
     return { ...a, effects }
   }
 
-  private finish(a: ResolvedAbility, castId: number, cost: number, input?: ArenaInput, steps = 1) {
-    const ctx = this.newContext(a, castId, cost, 0, steps)
+  private finish(a: ResolvedAbility, castId: number, cost: number, input?: ArenaInput, steps = 1, consumed?: ReadonlySet<string>) {
+    const ctx = { ...this.newContext(a, castId, cost, 0, steps), consumed }
     if (steps > 1) this.text(this.player.pos, `${a.name} ×${steps}`, a.color, false)
     this.meter.casts.set(a.name, (this.meter.casts.get(a.name) ?? 0) + 1)
     if (!a.tags.has('main-attack')) this.addLog(`You cast ${a.name}${steps > 1 ? ` (${steps} steps)` : ''}`, 'cast')
@@ -1941,7 +1946,17 @@ export class Arena {
     if (when.full && (ev.before ?? 0) < 1 - 1e-9) return false
     // Cast in full: it had a cast time, not made instant.
     if (when.fullCast && !((ev.ctx.ability?.castTime ?? 0) > 0)) return false
-    const { overheal: _overheal, paidAtLeast: _paid, full: _full, fullCast: _fullCast, targetBelow, ...rest } = when
+    // The cast used up this buff (Rapid Nock: Volley spent by the main attack).
+    if (when.consumed && !ev.ctx.consumed?.has(when.consumed)) return false
+    const {
+      overheal: _overheal,
+      paidAtLeast: _paid,
+      full: _full,
+      fullCast: _fullCast,
+      consumed: _consumed,
+      targetBelow,
+      ...rest
+    } = when
     const needsTarget = targetBelow !== undefined || Object.values(rest).some((v) => v !== undefined && v !== false)
     if (!needsTarget) return true
     if (!ev.target && !ev.enemy) return false
@@ -2008,6 +2023,13 @@ export class Arena {
         // A single-target channel's enemy while it lives; otherwise the enemy nearest the crosshair.
         const main = ctx.lockedEnemy?.alive ? ctx.lockedEnemy : this.mainTarget(ctx.range)
         if (!main) return []
+        // More targets on a single-target hit (Volley): the enemies nearest it, within 8 yd of it.
+        if (e.targets > 1 && !(e.radius > 0) && e.type === 'damage') {
+          const near = this.enemies
+            .filter((x) => x.alive && x !== main && dist(x.pos, main.pos) <= SPLASH_RADIUS + x.radius)
+            .sort((a, b) => dist(a.pos, main.pos) - dist(b.pos, main.pos))
+          return [main, ...near.slice(0, e.targets - 1)]
+        }
         if (e.radius > 0 && e.type === 'damage') return [main, ...around(main.pos).filter((x) => x !== main)]
         return [main]
       }
