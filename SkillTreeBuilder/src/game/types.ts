@@ -119,6 +119,8 @@ export type AbilityKey =
   | 'chargeCrits'
   /** Crit charges: how many it holds at once (Overheat: 2). */
   | 'chargeMax'
+  /** A channel: % faster ticks, on top of haste (Ember Flurry's Quick Flurry). */
+  | 'channelRate'
 
 /** Numbers that belong to one effect of an ability. Talents aim these at the effect's tags. */
 export type EffectKey =
@@ -209,6 +211,7 @@ export const ABILITY_KEYS: ReadonlySet<ValueKey> = new Set<ValueKey>([
   'whileCasting',
   'chargeCrits',
   'chargeMax',
+  'channelRate',
 ])
 
 export type EffectType =
@@ -282,6 +285,8 @@ export interface BuffSpec {
   keepsTimer?: boolean
   /** With `consumeOn`: a cast uses up one stack, not all of them (Overheat). */
   consumesOne?: boolean
+  /** Lost the moment your channel ends, however it ends (Ember Flurry's Rising Inferno). */
+  untilChannelEnds?: boolean
 }
 
 /** One piece of what an ability does. Only the fields its type uses matter. */
@@ -575,6 +580,12 @@ export interface AbilitySpec {
   range?: number
   /** Global cooldown it starts, in seconds. 0 = off the global cooldown (mobility). Default 1. */
   gcd?: number
+  /**
+   * A channel: seconds between its ticks (Ember Flurry: 0.25), each landing its effects; haste makes them
+   * come faster. It has no set length: it lasts until you stop it (press it again, use another ability,
+   * move) or can't pay, and `cost` is what it takes every second, paid at the start of each second.
+   */
+  channel?: number
   /** Off the global cooldown, but not while you cast (Teleport). A `whileCasting` talent lifts it. */
   notWhileCasting?: boolean
   /** A passive: its effects fire on this event instead of being cast. */
@@ -701,6 +712,8 @@ export interface ResolvedAbility {
   autocast: number
   /** Crit charges that make it instant, with talents applied (Overheat). */
   critCharge?: { name: string; crits: number; max: number }
+  /** A channel: seconds between ticks, with haste and talents; 0 for anything else. Its cost is per second. */
+  channel: number
   /** Can't be used while you cast. */
   notWhileCasting: boolean
   passive?: { on: EventKind; match: Match }

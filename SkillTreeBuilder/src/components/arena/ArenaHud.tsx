@@ -92,12 +92,19 @@ export function PlayerBars({ arena }: { arena: Arena }) {
             <div
               className="bar__fill"
               style={{
-                width: `${Math.min(1, (arena.time - cast.start) / (cast.end - cast.start)) * 100}%`,
+                // A channel's bar drains with your resource: it runs until you run out (or stop it).
+                width: `${
+                  cast.channel
+                    ? Math.min(1, arena.resource / Math.max(1, cast.channel.startResource)) * 100
+                    : Math.min(1, (arena.time - cast.start) / (cast.end - cast.start)) * 100
+                }%`,
                 background: cast.ability.color,
               }}
             />
             <span className="bar__text">
-              {cast.ability.name} · {sec(Math.max(0, cast.end - arena.time))} sec
+              {cast.channel
+                ? `${cast.ability.name} · channelling`
+                : `${cast.ability.name} · ${sec(Math.max(0, cast.end - arena.time))} sec`}
             </span>
           </>
         )}

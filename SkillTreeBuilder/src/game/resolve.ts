@@ -397,6 +397,7 @@ function resolveAbilityWith(
       max: Math.max(1, Math.round(spec.critCharge.max + get('chargeMax').add)),
     },
     notWhileCasting: !!spec.notWhileCasting && get('whileCasting').add <= 0,
+    channel: spec.channel ? spec.channel / (1 + (stats.haste + get('channelRate').add) / 100) : 0,
     passive: spec.passive,
     minion: spec.minion ? resolveEffectWith(tree, spec.minion, -1, stats, mods, 'minion') : undefined,
     effects: effects.map(({ effect, granted }, i) =>
