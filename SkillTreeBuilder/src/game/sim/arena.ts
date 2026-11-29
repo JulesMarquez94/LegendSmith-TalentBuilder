@@ -485,6 +485,8 @@ export class Arena {
   private resourceName: string
   private readonly requests = new Map<number, { until: number; fresh: boolean }>()
   private readonly procCounts = new Map<string, number>()
+  /** Channels still ticking for free after they ended (Lingering Blaze). */
+  private lingers: { slot: number; ability: ResolvedAbility; until: number; nextTick: number }[] = []
   /** Crits counted toward each ability's next crit charge (Overheat). */
   private readonly chargeCounts = new Map<string, number>()
   /** Until when you're in combat: a few seconds past the last hit you or your group dealt or took. */
@@ -727,6 +729,7 @@ export class Arena {
       if (this.player.alive) this.emit({ kind: 'second', tags: SECOND_TAGS, ctx: this.newContext(null, -1, 0) })
     }
     this.updateChannel()
+    this.updateLingers()
     if (this.cast && this.time >= this.cast.end) {
       const c = this.cast
       this.cast = null
@@ -861,6 +864,12 @@ export class Arena {
     if (input && Math.hypot(input.move.x, input.move.y) > 0) return "You can't cast while moving"
     const startResource = this.resource
     this.spend(a.cost, a.name)
+    // Its cooldown, if a talent gives it one, starts when it ends.
+    const cd = this.cooldowns.get(a.treeId)
+    if (cd && cd.duration > 0) {
+      cd.charges -= 1
+      cd.rechargeAt = Infinity
+    }
     this.gcdStart = this.time
     this.gcdUntil = this.time + a.gcd
     const castId = ++this.castCounter
@@ -872,7 +881,7 @@ export class Arena {
       start: this.time,
       end: Infinity,
       castId,
-      channel: { nextTick: this.time, nextPay: this.time + 1, startResource },
+      channel: { nextTick: this.time, nextPay: this.time + (a.paysPerTick ? a.channel : 1), startResource },
     }
     this.meter.casts.set(a.name, (this.meter.casts.get(a.name) ?? 0) + 1)
     this.addLog(`You channel ${a.name}`, 'cast')
@@ -891,20 +900,45 @@ export class Arena {
         return
       }
       this.spend(now.cost, now.name)
-      c.channel.nextPay += 1
+      // Paid every second, or with every tick (Rain of Fire: faster ticks spend faster).
+      c.channel.nextPay += now.paysPerTick ? Math.max(0.05, now.channel || c.ability.channel) : 1
     }
     while (this.cast === c && c.channel.nextTick <= this.time + 1e-9) {
-      // Each tick is its own cast for procs and crits, with what the channel is worth right now (stacks, haste).
       const now = this.current(c.slot) ?? c.ability
-      const ctx = this.newContext(now, ++this.castCounter, 0)
-      this.runEffects(now, ctx, undefined, undefined, this.effectsForCast(now))
+      this.channelTick(now)
       c.channel.nextTick += Math.max(0.05, now.channel || c.ability.channel)
     }
+  }
+
+  /** One tick of a channel: its own cast for procs and crits, with what it is worth right now (stacks, haste). */
+  private channelTick(a: ResolvedAbility) {
+    const ctx = this.newContext(a, ++this.castCounter, 0)
+    this.runEffects(a, ctx, undefined, undefined, this.effectsForCast(a))
+    this.emit({ kind: 'tick', tags: a.tags, ctx })
+  }
+
+  /** Channels that keep ticking for free after they ended (Lingering Blaze). */
+  private updateLingers() {
+    for (const l of this.lingers) {
+      while (l.nextTick <= Math.min(this.time, l.until) + 1e-9) {
+        this.channelTick(l.ability)
+        l.nextTick += Math.max(0.05, l.ability.channel)
+      }
+    }
+    this.lingers = this.lingers.filter((l) => l.nextTick <= l.until + 1e-9 && this.time < l.until)
   }
 
   /** Ends your channel, however it ends, and the buffs that last only while it does. */
   private stopChannel(reason?: string) {
     if (!this.cast?.channel) return
+    const { slot, ability, channel } = this.cast
+    const now = this.current(slot) ?? ability
+    // It keeps falling for free a while after (Lingering Blaze), and its cooldown starts now.
+    if (now.linger > 0 && this.player.alive) {
+      this.lingers.push({ slot, ability: now, until: this.time + now.linger, nextTick: Math.max(this.time, channel.nextTick) })
+    }
+    const cd = this.cooldowns.get(ability.treeId)
+    if (cd && cd.rechargeAt === Infinity) cd.rechargeAt = this.time + cd.duration
     this.cast = null
     this.buffs = this.buffs.filter((b) => !b.untilChannelEnds)
     if (reason) this.notice = { text: reason, t: this.time }

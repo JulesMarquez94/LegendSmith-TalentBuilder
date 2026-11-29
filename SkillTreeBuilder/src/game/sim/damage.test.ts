@@ -1553,3 +1553,75 @@ describe('Ember Flurry, a channel', () => {
     expect(damageOf(arena, 'Fire Meteor')?.hits).toBeGreaterThanOrEqual(2)
   })
 })
+
+describe('Rain of Fire, a channel that pays with every fall', () => {
+  const staff = artifact('fire-staff')
+  const rainKit = (ranks: Record<string, number> = {}) =>
+    noCrits(kitFor(staff, ['rain-of-fire', null, null, null, null, null], { 'rain-of-fire': ranks }))
+  const ready = (kit: Kit, mana = 1000) => {
+    const arena = new Arena(kit, DUMMIES, { seed: 1 })
+    arena.player.pos = { x: 30, y: 40 }
+    arena.resource = mana
+    return arena
+  }
+  const start = (arena: Arena) => {
+    arena.press(1)
+    arena.step(DT)
+  }
+
+  it('falls on every enemy in its area once a second, 60 mana a fall', () => {
+    const arena = ready(rainKit())
+    start(arena)
+    run(arena, 2.95)
+    // The big dummy and the four small ones, three falls.
+    expect(damageOf(arena, 'Rain of Fire')).toMatchObject({ hits: 15, damage: 15 * 200 })
+    expect(arena.meter.resourceSpent.get('Rain of Fire')).toBe(180)
+  })
+
+  it('falls and pays every 0.8 sec with Quickfall, over a wider area with Wide Storm', () => {
+    const kit = rainKit({ quickfall: 2, 'wide-storm': 2 })
+    expect(kit.slots[1]!.channel).toBeCloseTo(0.8)
+    expect(kit.slots[1]!.effects[0].radius).toBeCloseTo(10.4)
+    const arena = ready(kit)
+    start(arena)
+    run(arena, 3.15)
+    // Falls at 0, 0.8, 1.6, 2.4: four paid.
+    expect(arena.meter.resourceSpent.get('Rain of Fire')).toBe(240)
+  })
+
+  it('keeps falling 3 sec after you stop with Lingering Blaze, for free, then waits out a 3 sec cooldown', () => {
+    const arena = ready(rainKit({ 'lingering-blaze': 1 }))
+    start(arena)
+    run(arena, 1.5)
+    start(arena)
+    expect(arena.cast).toBeNull()
+    const spent = arena.meter.resourceSpent.get('Rain of Fire')
+    const hits = damageOf(arena, 'Rain of Fire')!.hits
+    run(arena, 3.1)
+    expect(damageOf(arena, 'Rain of Fire')!.hits).toBe(hits + 3 * 5)
+    expect(arena.meter.resourceSpent.get('Rain of Fire')).toBe(spent)
+    run(arena, 3.2)
+    start(arena)
+    expect(arena.cast?.channel).toBeDefined()
+  })
+
+  it("can't be cast again until the cooldown is over", () => {
+    const arena = ready(rainKit({ 'lingering-blaze': 1 }))
+    start(arena)
+    run(arena, 1.1)
+    start(arena)
+    run(arena, 1)
+    start(arena)
+    expect(arena.cast).toBeNull()
+    expect(arena.notice?.text).toBe("Rain of Fire isn't ready yet")
+  })
+
+  it('brings down a great fireball every fifth fall with Inferno Crown, and mana back per enemy with Ash Cloud', () => {
+    const arena = ready(rainKit({ 'inferno-crown': 1, 'ash-cloud': 2 }))
+    start(arena)
+    run(arena, 4.95)
+    expect(damageOf(arena, 'Inferno Crown')).toMatchObject({ hits: 5, damage: 5 * 600 })
+    // 0.4% of 1,000 for each enemy each fall hit: 25 hits.
+    expect(arena.meter.resourceGained.get('Ash Cloud')).toBeCloseTo(25 * 4 + 5 * 4)
+  })
+})

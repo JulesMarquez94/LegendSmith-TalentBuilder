@@ -398,6 +398,8 @@ function resolveAbilityWith(
     },
     notWhileCasting: !!spec.notWhileCasting && get('whileCasting').add <= 0,
     channel: spec.channel ? spec.channel / (1 + (stats.haste + get('channelRate').add) / 100) : 0,
+    paysPerTick: spec.channelPay === 'tick',
+    linger: Math.max(0, get('linger').add),
     passive: spec.passive,
     minion: spec.minion ? resolveEffectWith(tree, spec.minion, -1, stats, mods, 'minion') : undefined,
     effects: effects.map(({ effect, granted }, i) =>

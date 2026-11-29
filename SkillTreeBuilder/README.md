@@ -384,7 +384,28 @@ mana while it runs. Its tree:
 
 Lean Stream, Searing Embers and the two apex talents are Jules's; the rest is Claude's fill. New in the
 sim for it: `channel` on an ability (seconds between ticks; its `cost` is per second), `channelRate`
-(% faster ticks) and `untilChannelEnds` on a buff. The staff's Rain of Fire is not on the builder yet.
+(% faster ticks) and `untilChannelEnds` on a buff.
+
+**Rain of Fire** (Jules's design) is the area channel: fire falls on the enemy nearest your crosshair and
+every enemy within 7.8 yd of it once a second, 200 each, and each fall takes 60 mana (0.6 points): it
+pays **with every tick** (`channelPay: 'tick'`), so a faster rain spends faster. Its area is a quarter
+smaller than the game's first version (10.4); Wide Storm gives it back. Its tree:
+
+| Row | Talent | Ranks | What it does |
+| --- | --- | --- | --- |
+| 1 | Wildfire | 3 | Your area damage deals 5/10/15% more |
+| 1 | Lean Clouds | 2 | Each fall costs 10/20% less |
+| 1 | Quickfall | 2 | It falls (and pays) every 0.9/0.8 sec instead of every 1 sec |
+| 2 | Blistering Heat (needs Wildfire) | 3 | +4/8/12% critical chance |
+| 2 | Ash Cloud (needs Lean Clouds) | 2 | Each enemy it hits gives back 0.2/0.4% of your maximum resource |
+| 2 | Wide Storm | 2 | Its area is 1.3/2.6 yd wider (10.4 at most) |
+| 3 | Fire Within (needs Blistering Heat) | 2 | Its crits deal 20/40% more damage |
+| 4 | Inferno Crown (needs Fire Within) | 1 | Apex: every 5th fall brings down a great fireball, 3 falls' worth (600) to every enemy in its area |
+| 4 | Lingering Blaze (needs Wide Storm) | 1 | Apex: it keeps falling 3 sec after you stop, for free, but then has a 3 sec cooldown |
+
+Wildfire, Lean Clouds, Quickfall, Wide Storm and Lingering Blaze are Jules's; the rest is Claude's fill.
+New in the sim for it: `channelPay`, `linger` (seconds a channel keeps ticking for free after it ends),
+a channel's cooldown starting when it ends, and a `tick` event for every channel tick (Inferno Crown).
 
 The **Twin Daggers** build combo points (up to 6) with Quick Strike: hold the key to keep striking.
 Fan of Knives and Backstab build them too. **Combo points pay in steps**: an ability that costs 2
