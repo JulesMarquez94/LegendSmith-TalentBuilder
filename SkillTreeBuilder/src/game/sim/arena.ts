@@ -300,8 +300,17 @@ export interface Casting {
   /** Infinity for a channel: it runs until stopped or unpaid. */
   end: number
   castId: number
-  /** A channel's state: when its next tick lands and its next second is paid, and what you had when it began. */
-  channel?: { nextTick: number; nextPay: number; startResource: number }
+  /**
+   * A channel's state: when its next tick lands and its next second is paid, what you had when it began, and what it
+   * aims at: the enemy it locked on (single target) or the spot it was placed on (area).
+   */
+  channel?: { nextTick: number; nextPay: number; startResource: number; aim: ChannelAim }
+}
+
+/** What a channel aims at (Jules, 29 Nov 2026): its enemy until it dies, or for an area channel the spot where it began. */
+export interface ChannelAim {
+  enemy?: Enemy
+  point?: Vec
 }
 
 export interface Cooldown {
@@ -379,6 +388,10 @@ interface CastContext {
   sourceZone?: Zone
   /** How many enemies the hit's cast struck (Lone Reaper's "only one enemy"). */
   victims?: number
+  /** A single-target channel's enemy: its ticks stay on it until it dies (then the next nearest the crosshair). */
+  lockedEnemy?: Enemy
+  /** An area channel's spot on the ground: its ticks land there, whoever stands in it (it doesn't follow anyone). */
+  point?: Vec
 }
 
 interface GameEvent {
@@ -486,7 +499,7 @@ export class Arena {
   private readonly requests = new Map<number, { until: number; fresh: boolean }>()
   private readonly procCounts = new Map<string, number>()
   /** Channels still ticking for free after they ended (Lingering Blaze). */
-  private lingers: { slot: number; ability: ResolvedAbility; until: number; nextTick: number }[] = []
+  private lingers: { slot: number; ability: ResolvedAbility; until: number; nextTick: number; aim: ChannelAim }[] = []
   /** Crits counted toward each ability's next crit charge (Overheat). */
   private readonly chargeCounts = new Map<string, number>()
   /** Until when you're in combat: a few seconds past the last hit you or your group dealt or took. */
@@ -881,7 +894,7 @@ export class Arena {
       start: this.time,
       end: Infinity,
       castId,
-      channel: { nextTick: this.time, nextPay: this.time + (a.paysPerTick ? a.channel : 1), startResource },
+      channel: { nextTick: this.time, nextPay: this.time + (a.paysPerTick ? a.channel : 1), startResource, aim: this.channelAim(a) },
     }
     this.meter.casts.set(a.name, (this.meter.casts.get(a.name) ?? 0) + 1)
     this.addLog(`You channel ${a.name}`, 'cast')
@@ -905,14 +918,30 @@ export class Arena {
     }
     while (this.cast === c && c.channel.nextTick <= this.time + 1e-9) {
       const now = this.current(c.slot) ?? c.ability
-      this.channelTick(now)
+      this.channelTick(now, c.channel.aim)
       c.channel.nextTick += Math.max(0.05, now.channel || c.ability.channel)
     }
   }
 
+  /**
+   * What a channel aims at as it starts (Jules, 29 Nov 2026: "a channel only retargets if the target dies; for aoe it is placed
+   * on the target location"): an area channel (its damage has a radius) the spot under the enemy nearest the crosshair, fixed;
+   * any other, that enemy.
+   */
+  private channelAim(a: ResolvedAbility): ChannelAim {
+    const main = this.mainTarget(a.range)
+    if (!main) return {}
+    const area = a.effects.some((e) => e.type === 'damage' && e.radius > 0 && e.target === 'target')
+    return area ? { point: { ...main.pos } } : { enemy: main }
+  }
+
   /** One tick of a channel: its own cast for procs and crits, with what it is worth right now (stacks, haste). */
-  private channelTick(a: ResolvedAbility) {
-    const ctx = this.newContext(a, ++this.castCounter, 0)
+  private channelTick(a: ResolvedAbility, aim: ChannelAim) {
+    // A single target stays until it dies or leaves range: then the enemy nearest the crosshair takes its place.
+    if (!aim.point && (!aim.enemy?.alive || dist(aim.enemy.pos, this.player.pos) > a.range + aim.enemy.radius)) {
+      aim.enemy = this.mainTarget(a.range) ?? undefined
+    }
+    const ctx = { ...this.newContext(a, ++this.castCounter, 0), lockedEnemy: aim.enemy, point: aim.point }
     this.runEffects(a, ctx, undefined, undefined, this.effectsForCast(a))
     this.emit({ kind: 'tick', tags: a.tags, ctx })
   }
@@ -921,7 +950,7 @@ export class Arena {
   private updateLingers() {
     for (const l of this.lingers) {
       while (l.nextTick <= Math.min(this.time, l.until) + 1e-9) {
-        this.channelTick(l.ability)
+        this.channelTick(l.ability, l.aim)
         l.nextTick += Math.max(0.05, l.ability.channel)
       }
     }
@@ -935,7 +964,7 @@ export class Arena {
     const now = this.current(slot) ?? ability
     // It keeps falling for free a while after (Lingering Blaze), and its cooldown starts now.
     if (now.linger > 0 && this.player.alive) {
-      this.lingers.push({ slot, ability: now, until: this.time + now.linger, nextTick: Math.max(this.time, channel.nextTick) })
+      this.lingers.push({ slot, ability: now, until: this.time + now.linger, nextTick: Math.max(this.time, channel.nextTick), aim: channel.aim })
     }
     const cd = this.cooldowns.get(ability.treeId)
     if (cd && cd.rechargeAt === Infinity) cd.rechargeAt = this.time + cd.duration
@@ -1111,7 +1140,7 @@ export class Arena {
   private dealDamage(e: ResolvedEffect, ctx: CastContext, opts: HitOptions) {
     const victims = this.pickEnemies(e.target, ctx, e)
     if (e.radius > 0 && e.target !== 'afflicted') {
-      const center = e.target === 'self' ? this.player.pos : victims[0]?.pos
+      const center = e.target === 'self' ? this.player.pos : (ctx.point ?? victims[0]?.pos)
       if (center) this.ring(center, e.radius, e.color)
     }
     // Splash (Volley): a ranged hit on one target also hits everyone close to it, for a share.
@@ -1974,7 +2003,10 @@ export class Arena {
         return e.radius > 0 && e.type === 'damage' ? around(enemy.pos) : [enemy]
       }
       default: {
-        const main = this.mainTarget(ctx.range)
+        // An area channel's spot: everyone inside it, whoever stands there.
+        if (ctx.point && e.radius > 0 && e.type === 'damage') return around(ctx.point)
+        // A single-target channel's enemy while it lives; otherwise the enemy nearest the crosshair.
+        const main = ctx.lockedEnemy?.alive ? ctx.lockedEnemy : this.mainTarget(ctx.range)
         if (!main) return []
         if (e.radius > 0 && e.type === 'damage') return [main, ...around(main.pos).filter((x) => x !== main)]
         return [main]

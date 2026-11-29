@@ -368,7 +368,10 @@ small fireball at the enemy nearest your crosshair every 0.25 sec, 120 each, for
 every second. A channel has **no set length**: it drains your resource every second, paid as each
 second starts, until you run out or stop it (press it again, move, or use another ability once the
 global cooldown allows), and haste makes its ticks come faster. The arena's cast bar drains with your
-mana while it runs. Its tree:
+mana while it runs. **A channel keeps its target** (Jules): a single-target one stays on the enemy it
+began on and changes only when that enemy dies (or leaves its range), whatever the crosshair does; an
+area channel is placed on the spot where its target stood when it began and stays there, following
+nobody (its lingering falls and talents' extra hits land there too). Its tree:
 
 | Row | Talent | Ranks | What it does |
 | --- | --- | --- | --- |
