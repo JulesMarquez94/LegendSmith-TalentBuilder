@@ -1269,3 +1269,109 @@ describe("Festering Rot's tree", () => {
     expect(end - rotOn(arena).stacks[0]).toBeCloseTo(1)
   })
 })
+
+describe('the Fire Staff', () => {
+  const staff = artifact('fire-staff')
+  const staffKit = (ranks: Record<string, number> = {}, slots: (string | null)[] = [null, null, null, null, null, null]) =>
+    kitFor(staff, slots, { 'fire-staff': ranks })
+  /** Every hit a crit, from the start (buffs aside). */
+  const allCrits = (kit: Kit): Kit => ({
+    ...kit,
+    slots: kit.slots.map((a) => a && { ...a, effects: a.effects.map((e) => ({ ...e, critChance: 100 })) }),
+  })
+  const ready = (kit: Kit) => {
+    const arena = new Arena(kit, DUMMIES, { seed: 1 })
+    arena.player.pos = { x: 30, y: 40 }
+    return arena
+  }
+  const gained = (arena: Arena, source: string) => arena.meter.resourceGained.get(source) ?? 0
+
+  it('starts with no mana, and regenerates it only in combat', () => {
+    const arena = ready(noCrits(staffKit()))
+    expect(arena.resource).toBe(0)
+    expect(arena.maxResource).toBe(1000)
+    run(arena, 3)
+    expect(arena.resource).toBe(0)
+    expect(arena.resourceRegen()).toBe(0)
+    // The first Fireball lands, restores 20, and starts the fight: 40 a second from then.
+    cast(arena, 0)
+    expect(damageOf(arena, 'Fireball')).toMatchObject({ hits: 1, damage: 330 })
+    expect(arena.resource).toBeCloseTo(20, 0)
+    run(arena, 1)
+    expect(arena.resource).toBeCloseTo(60, 0)
+    // 5 sec after the last hit, the fight is over and regeneration stops.
+    run(arena, 4.1)
+    expect(arena.inCombat).toBe(false)
+    const after = arena.resource
+    expect(after).toBeCloseTo(220, -1)
+    run(arena, 3)
+    expect(arena.resource).toBe(after)
+  })
+
+  it('affords a 3-point spell after about 5.5 sec of Fireballs', () => {
+    const kit = noCrits(staffKit({}, ['doom-bolt', null, null, null, null, null]))
+    expect(kit.slots[1]!.cost).toBe(300)
+    const arena = ready(kit)
+    let firstHit = -1
+    while (arena.resource < 300 && arena.time < 20) {
+      if (!arena.cast) arena.press(0)
+      arena.step(DT)
+      if (firstHit < 0 && damageOf(arena, 'Fireball')) firstHit = arena.time
+    }
+    expect(arena.time - firstHit).toBeGreaterThan(5)
+    expect(arena.time - firstHit).toBeLessThan(6)
+  })
+
+  it('regenerates faster below 30% mana with Banked Embers', () => {
+    const arena = ready(noCrits(staffKit({ 'banked-embers': 2 })))
+    cast(arena, 0)
+    expect(arena.resourceRegen()).toBe(60)
+    arena.resource = 400
+    expect(arena.resourceRegen()).toBe(40)
+  })
+
+  it('makes every third Fireball instant and a sure crit with Flame Cadence', () => {
+    const arena = ready(staffKit({ 'flame-cadence': 1 }))
+    cast(arena, 0)
+    expect(arena.buffs.some((b) => b.id === 'flame-cadence')).toBe(false)
+    cast(arena, 0)
+    expect(arena.current(0)!.castTime).toBe(0)
+    expect(arena.current(0)!.effects[0].critChance).toBe(100)
+    const crits = damageOf(arena, 'Fireball')!.crits
+    arena.press(0)
+    arena.step(DT)
+    expect(arena.cast).toBeNull()
+    expect(damageOf(arena, 'Fireball')).toMatchObject({ hits: 3, crits: crits + 1 })
+    expect(arena.buffs.some((b) => b.id === 'flame-cadence')).toBe(false)
+    // Then the 4th and 5th are cast as usual, and the 6th is instant again.
+    run(arena, 1)
+    expect(arena.current(0)!.castTime).toBe(1.5)
+    cast(arena, 0)
+    expect(arena.current(0)!.castTime).toBe(1.5)
+    cast(arena, 0)
+    expect(arena.current(0)!.castTime).toBe(0)
+  })
+
+  it('gives mana back on crits with Ember Siphon, at most once a second', () => {
+    const arena = ready(allCrits(staffKit({ 'ember-siphon': 2 })))
+    cast(arena, 0)
+    expect(gained(arena, 'Ember Siphon')).toBe(30)
+  })
+
+  it('burns the target for a share of a Fireball crit with Cinders', () => {
+    const arena = ready(allCrits(staffKit({ cinders: 2 })))
+    cast(arena, 0)
+    run(arena, 4.5)
+    // 40% of a 495 crit (330 × 1.5), over 4 ticks.
+    expect(damageOf(arena, 'Cinders')?.hits).toBe(4)
+    expect(damageOf(arena, 'Cinders')?.damage).toBeCloseTo(0.4 * 330 * 1.5, 0)
+  })
+
+  it('stokes regeneration with every Fireball hit with Bellows, up to 6 stacks', () => {
+    const arena = ready(noCrits(staffKit({ bellows: 1 })))
+    for (let i = 0; i < 3; i++) cast(arena, 0)
+    expect(arena.resourceRegen()).toBe(55)
+    for (let i = 0; i < 5; i++) cast(arena, 0)
+    expect(arena.resourceRegen()).toBe(70)
+  })
+})

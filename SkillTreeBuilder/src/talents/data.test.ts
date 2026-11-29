@@ -14,8 +14,8 @@ describe('tree data', () => {
     expect(validateTree(tree, hasArt)).toEqual([])
   })
 
-  it('has two artifacts for every seat: tank, healer, melee and ranged damage', () => {
-    for (const seat of SEATS) expect(ARTIFACTS.filter((a) => seatOf(a) === seat), seat).toHaveLength(2)
+  it('has at least two artifacts for every seat: tank, healer, melee and ranged damage', () => {
+    for (const seat of SEATS) expect(ARTIFACTS.filter((a) => seatOf(a) === seat).length, seat).toBeGreaterThanOrEqual(2)
   })
 
   it('fits the slots it starts in', () => {

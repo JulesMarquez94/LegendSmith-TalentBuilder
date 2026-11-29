@@ -126,6 +126,11 @@ export interface ArtifactDef {
   /** How much resource a fight starts with. Default: full. */
   resourceStart?: number
   /**
+   * Its resource regenerates only in combat: from the first hit you or your group deal or take, until
+   * a few seconds after the last (the Fire Staff's mana). Default: always.
+   */
+  regenInCombat?: boolean
+  /**
    * How much of its resource one point of an ability's cost or gain is. Abilities are written in points
    * (Harvest costs 2, Backstab gives 2); focus counts in tens, so on the bow Harvest costs 20 focus and
    * Backstab gives 20. Default 1: an imp, a combo point, a point of mana.
