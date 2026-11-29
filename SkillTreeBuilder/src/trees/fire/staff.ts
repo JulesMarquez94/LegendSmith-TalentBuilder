@@ -8,9 +8,11 @@ import { apply, buff, dot, more, plus, proc, restore, stat, talent } from '../au
 // third Fireball), mana (more regeneration, mana back from crits, and Bellows at the end: every Fireball
 // hit stokes your regeneration) and fire damage (a burn after crits, bigger crits).
 //
-// Pacing, as for every weapon: a 3-point spell (Aimed Shot's size) takes about 5 to 6 sec of combat to
-// afford. A point is 100 mana (`unit`), so 3 points are 300: 40 a second plus 20 per Fireball (one
-// every 1.5 sec) is about 53 a second, 5.6 sec. This is the staff's own tree, so it talks in mana.
+// Pacing (Jules, 29 Nov 2026; `game/sim/pacing.ts` measures it): a 3-point spell takes about 6 sec of
+// combat to afford on most weapons, and about 7 on this one, since its mana keeps coming while you do
+// something else. A point is 100 mana (`unit`), so 3 points are 300: 30 a second plus 20 per Fireball.
+// Talents raise generation by 50% at most, so the best build in this tree gets there in no less than
+// about 4.7 sec. This is the staff's own tree, so it talks in mana.
 
 /** Fireball's cast before talents. */
 const CAST = 1.5
@@ -20,6 +22,12 @@ const FIREBALL = { all: ['main-attack', 'direct-damage'] } as const
 
 /** Cinders' burn lasts this long, a tick a second. */
 const BURN = 4
+
+/** Banked Embers lasts this long from the start of each fight. */
+const BANKED = 6
+
+/** Bellows: mana per sec per stack, and the most stacks. */
+const BELLOWS = { perStack: 2, stacks: 5 }
 
 const tree: TreeDef = {
   id: 'fire-staff',
@@ -62,7 +70,7 @@ const tree: TreeDef = {
       name: 'Smoulder',
       row: 0,
       col: 1,
-      per: [5, 10],
+      per: [2, 4],
       text: 'In combat, you regenerate {} more mana per sec.',
       does: (v) => [stat('resourceRegen', v)],
     }),
@@ -93,9 +101,13 @@ const tree: TreeDef = {
       row: 1,
       col: 1,
       requires: 'smoulder',
-      per: [25, 50],
-      text: 'While below 30% mana, you regenerate {}% faster: a quicker start to every fight.',
-      does: (v) => [stat('lowResourceRegen', v)],
+      per: [8, 15],
+      text: `For the first ${BANKED} sec of each fight, you regenerate {} more mana per sec: a quicker start.`,
+      does: (v) => [
+        proc('engage', 'engage', [
+          buff({ id: 'banked-embers', name: 'Banked Embers', duration: BANKED, stats: { resourceRegen: v } }),
+        ]),
+      ],
     }),
     talent({
       id: 'cinders',
@@ -143,7 +155,7 @@ const tree: TreeDef = {
       name: 'Ember Siphon',
       row: 2,
       col: 1,
-      per: [15, 30],
+      per: [8, 15],
       text: 'Whenever your damage critically strikes, you regain {} mana, at most once a second.',
       does: (v) => [proc('crit', 'damage', [restore(v)], { cooldown: 1 })],
     }),
@@ -165,11 +177,18 @@ const tree: TreeDef = {
       col: 1,
       requires: 'ember-siphon',
       text:
-        'Every Fireball hit works the bellows: in combat, you regenerate 5 more mana per sec for 10 sec. ' +
-        'It stacks up to 6 times (30 more per sec), and each hit refreshes it.',
+        `Every Fireball hit works the bellows: in combat, you regenerate ${BELLOWS.perStack} more mana per sec ` +
+        `for 10 sec. It stacks up to ${BELLOWS.stacks} times (${BELLOWS.perStack * BELLOWS.stacks} more per sec), ` +
+        'and each hit refreshes it.',
       does: () => [
         proc('hit', FIREBALL, [
-          buff({ id: 'bellows', name: 'Bellows', duration: 10, maxStacks: 6, stats: { resourceRegen: 5 } }),
+          buff({
+            id: 'bellows',
+            name: 'Bellows',
+            duration: 10,
+            maxStacks: BELLOWS.stacks,
+            stats: { resourceRegen: BELLOWS.perStack },
+          }),
         ]),
       ],
     }),
@@ -188,8 +207,8 @@ export const fireStaff: ArtifactDef = {
   // A point of an ability's cost is 100 mana: Doom Bolt's 3 is 300.
   unit: 100,
   traits: ['staff'],
-  stats: { maxResource: 1000, resourceRegen: 40 },
+  stats: { maxResource: 1000, resourceRegen: 30 },
   description:
-    'Damage, from range. Mana starts empty and regenerates only in combat, 40 a second; Fireball, the main attack, adds 20.',
+    'Damage, from range. Mana starts empty and regenerates only in combat, 30 a second; Fireball, the main attack, adds 20.',
   tree,
 }

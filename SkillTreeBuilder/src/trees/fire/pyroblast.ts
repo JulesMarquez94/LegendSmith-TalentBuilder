@@ -1,0 +1,154 @@
+import { counted, int, pct, sec, yd } from '../../game/format.ts'
+import type { TreeDef } from '../../talents/types.ts'
+import { buff, more, moreByStat, plus, proc, refund, talent } from '../authoring.ts'
+
+// Pyroblast (Jules, 29 Nov 2026): the Fire Staff's big hit, a 4 sec cast. Built in, Overheat: every 10
+// critical strikes of your direct damage give a stack that makes your next Pyroblast instant, up to 2.
+// Its tree: crit damage, a cheaper cast, a longer cast for more damage, fewer crits per stack, more
+// stacks, and two apex talents: haste after a full cast (Pyre Rush), or always a crit with your crit
+// chance turned into damage (Certain Ruin). It throws fire from a staff, so it needs one; its talents
+// aim only at itself, and give mana back as a share of its cost.
+
+/** Its cast before talents, which Slow Burn's damage is in proportion to. */
+const CAST = 4
+
+/** Slow Burn: seconds longer per rank, and its % more damage (a little better than in proportion). */
+const SLOW = [0.5, 1]
+const SLOW_PCT = [15, 30]
+
+export const pyroblast: TreeDef = {
+  id: 'pyroblast',
+  kind: 'damage',
+  role: 'damage',
+  madeFor: 'fire-staff',
+  needs: 'staff',
+  color: '#ff5a1f',
+  columns: 4,
+  pointsPerRow: 2,
+
+  ability: {
+    name: 'Pyroblast',
+    castTime: '4 sec cast',
+    range: '40 range',
+    description:
+      'Hurl a huge ball of fire at the enemy nearest your crosshair. Every 10 critical strikes of your direct damage make the next one instant (Overheat, up to 2).',
+  },
+  spec: {
+    tags: ['ranged'],
+    cost: 3,
+    castTime: CAST,
+    range: 40,
+    critCharge: { name: 'Overheat', crits: 10, max: 2 },
+    effects: [{ type: 'damage', amount: 1800 }],
+    text: (a) => {
+      const e = a.effects[0]
+      const c = a.critCharge!
+      const splash = e.splash > 0 ? ` ${pct(e.splash)}% of it splashes onto every other enemy within 8 yd.` : ''
+      return (
+        `Hurls a huge ball of fire at the enemy nearest your crosshair within ${yd(a.range)} yd for ` +
+        `${int(e.amount)} damage.${splash} Costs ${counted(a.cost, a.resource)}. Overheat: every ${c.crits} ` +
+        `critical strikes of your direct damage give a stack (up to ${c.max}) that makes your next Pyroblast ` +
+        `instant (${sec(a.castTime)} sec cast otherwise).`
+      )
+    },
+  },
+
+  talents: [
+    // Row 1
+    talent({
+      id: 'white-heat',
+      name: 'White Heat',
+      row: 0,
+      col: 0,
+      per: [15, 30, 45],
+      text: "Pyroblast's critical strikes deal {}% more damage.",
+      does: (v) => [plus('critDamage', 'pyroblast', v)],
+    }),
+    talent({
+      id: 'lean-burn',
+      name: 'Lean Burn',
+      row: 0,
+      col: 1,
+      per: [15, 30],
+      text: 'Pyroblast costs {}% less.',
+      does: (v) => [more('cost', 'pyroblast', -v)],
+    }),
+    talent({
+      id: 'slow-burn',
+      name: 'Slow Burn',
+      row: 0,
+      col: 3,
+      per: SLOW,
+      text: `Pyroblast takes {} sec longer to cast and deals ${SLOW_PCT.join('/')}% more damage.`,
+      does: (v) => [plus('castTime', 'pyroblast', v), more('amount', 'pyroblast', SLOW_PCT[SLOW.indexOf(v)])],
+    }),
+
+    // Row 2
+    talent({
+      id: 'fuel-the-pyre',
+      name: 'Fuel the Pyre',
+      row: 1,
+      col: 0,
+      requires: 'white-heat',
+      per: [25, 50],
+      text: 'When Pyroblast critically strikes, it gives back {}% of its cost.',
+      does: (v) => [proc('crit', 'pyroblast', [refund(v)])],
+    }),
+    talent({
+      id: 'quick-ignition',
+      name: 'Quick Ignition',
+      row: 1,
+      col: 1,
+      per: [2, 4],
+      text: 'Overheat needs {} fewer critical strikes for each stack.',
+      does: (v) => [plus('chargeCrits', 'pyroblast', -v)],
+    }),
+    talent({
+      id: 'searing-burst',
+      name: 'Searing Burst',
+      row: 1,
+      col: 2,
+      per: [10, 20, 30],
+      text: '{}% of each Pyroblast hit splashes onto every other enemy within 8 yd of its target.',
+      does: (v) => [plus('splash', 'pyroblast', v)],
+    }),
+
+    // Row 3
+    talent({
+      id: 'deep-overheat',
+      name: 'Deep Overheat',
+      row: 2,
+      col: 1,
+      requires: 'quick-ignition',
+      per: [1, 2],
+      text: 'Overheat holds {} more stacks.',
+      does: (v) => [plus('chargeMax', 'pyroblast', v)],
+    }),
+
+    // Row 4: the two apex talents
+    talent({
+      id: 'certain-ruin',
+      name: 'Certain Ruin',
+      row: 3,
+      col: 0,
+      requires: 'fuel-the-pyre',
+      text:
+        'Pyroblast always critically strikes. Your critical chance raises its damage by as much instead ' +
+        '(25% critical chance: 25% more damage).',
+      does: () => [plus('critChance', 'pyroblast', 100), moreByStat('amount', 'pyroblast', 'crit')],
+    }),
+    talent({
+      id: 'pyre-rush',
+      name: 'Pyre Rush',
+      row: 3,
+      col: 3,
+      requires: 'slow-burn',
+      text: 'When you cast Pyroblast in full (not made instant), you gain 40% haste for 8 sec.',
+      does: () => [
+        proc('cast', 'pyroblast', [buff({ id: 'pyre-rush', name: 'Pyre Rush', duration: 8, stats: { haste: 40 } })], {
+          when: { fullCast: true },
+        }),
+      ],
+    }),
+  ],
+}

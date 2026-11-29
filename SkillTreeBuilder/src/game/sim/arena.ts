@@ -261,6 +261,8 @@ export interface ActiveBuff {
   group: boolean
   /** It came from your ultimate (Dark Patron gives its haste to the Overlord). */
   ultimate?: boolean
+  /** A cast that matches `consumeOn` uses up one stack, not all. */
+  consumesOne?: boolean
 }
 
 /** The tags a `gain` event carries, so talents can aim at it with 'resource'. */
@@ -269,6 +271,7 @@ const GAIN_TAGS: ReadonlySet<Tag> = new Set<Tag>(['resource'])
 const PARRY_TAGS: ReadonlySet<Tag> = new Set<Tag>(['parry'])
 /** The tags a `second` event carries. */
 const SECOND_TAGS: ReadonlySet<Tag> = new Set<Tag>(['second'])
+const ENGAGE_TAGS: ReadonlySet<Tag> = new Set<Tag>(['engage'])
 /** The tags a `sacrifice` event carries. */
 const SACRIFICE_TAGS: ReadonlySet<Tag> = new Set<Tag>(['sacrifice'])
 /** The tags a `moving` event carries. */
@@ -477,6 +480,8 @@ export class Arena {
   private resourceName: string
   private readonly requests = new Map<number, { until: number; fresh: boolean }>()
   private readonly procCounts = new Map<string, number>()
+  /** Crits counted toward each ability's next crit charge (Overheat). */
+  private readonly chargeCounts = new Map<string, number>()
   /** Until when you're in combat: a few seconds past the last hit you or your group dealt or took. */
   private combatUntil = -Infinity
   private readonly refunded = new Set<number>()
@@ -681,9 +686,11 @@ export class Arena {
     return this.time < this.combatUntil
   }
 
-  /** A hit dealt or taken: you're in combat, or stay in it. */
+  /** A hit dealt or taken: you're in combat, or stay in it. The first one out of combat starts a fight. */
   private engage() {
+    const starts = !this.inCombat
     this.combatUntil = this.time + COMBAT_LINGER
+    if (starts && this.player.alive) this.emit({ kind: 'engage', tags: ENGAGE_TAGS, ctx: this.newContext(null, -1, 0) })
   }
 
   /** Regeneration per second right now: none out of combat for a weapon that only regenerates in it. */
@@ -789,11 +796,14 @@ export class Arena {
       return 'Nobody has your HoTs or stands in your zones'
     }
 
-    // Buffs that change this cast are used up by it (Surge of Light, Momentum, Latent Charge…), and
-    // buffs kept only by one kind of ability (Rapid Fire) are lost to any other.
-    this.buffs = this.buffs.filter(
-      (b) => !(b.consumeOn && matches(b.consumeOn, a.tags)) && !(b.lostUnless && !matches(b.lostUnless, a.tags)),
-    )
+    // Buffs that change this cast are used up by it (Surge of Light, Momentum, Latent Charge…), one
+    // stack at a time for some (Overheat), and buffs kept only by one kind of ability (Rapid Fire) are
+    // lost to any other.
+    this.buffs = this.buffs.flatMap((b) => {
+      if (b.lostUnless && !matches(b.lostUnless, a.tags)) return []
+      if (!(b.consumeOn && matches(b.consumeOn, a.tags))) return [b]
+      return b.consumesOne && b.stacks > 1 ? [{ ...b, stacks: b.stacks - 1 }] : []
+    })
     let cost = a.cost
     let steps = 1
     if (a.spendsAll) {
@@ -1340,6 +1350,7 @@ export class Arena {
       mods: spec.mods ?? [],
       consumeOn: spec.consumeOn,
       lostUnless: spec.lostUnless,
+      consumesOne: spec.consumesOne,
       stacks,
       group: !!spec.group,
       ultimate,
@@ -1386,6 +1397,7 @@ export class Arena {
   // ---------- Events and procs ----------
 
   private emit(ev: GameEvent) {
+    if (ev.kind === 'crit' && ev.tags.has('direct-damage')) this.chargeOnCrit()
     if (ev.ctx.depth >= 2) return
     for (const a of this.kit.slots) {
       if (a?.passive && a.passive.on === ev.kind && matches(a.passive.match, ev.tags)) {
@@ -1416,6 +1428,40 @@ export class Arena {
       if (p.cooldown) this.procReady.set(key, this.time + p.cooldown)
       for (const action of p.actions) this.act(action, rp, ev)
     })
+  }
+
+  /**
+   * Crit charges (Pyroblast's Overheat): every so many crits of your direct damage give a charge that
+   * makes the ability's next cast instant, up to its most. Counted per ability, from any ability's crits.
+   */
+  private chargeOnCrit() {
+    for (const a of this.kit.slots) {
+      const c = a?.critCharge
+      if (!a || !c) continue
+      const n = (this.chargeCounts.get(a.treeId) ?? 0) + 1
+      if (n < c.crits) {
+        this.chargeCounts.set(a.treeId, n)
+        continue
+      }
+      this.chargeCounts.set(a.treeId, 0)
+      this.addBuff(
+        {
+          id: `${a.treeId}:charge`,
+          name: c.name,
+          duration: Infinity,
+          maxStacks: c.max,
+          consumeOn: a.treeId,
+          consumesOne: true,
+          mods: [{ kind: 'mod', key: 'castTime', match: a.treeId, pct: -100 }],
+        },
+        false,
+      )
+    }
+  }
+
+  /** Crits counted toward each ability's next crit charge. */
+  chargeProgress(treeId: string): number {
+    return this.chargeCounts.get(treeId) ?? 0
   }
 
   private childContext(ev: GameEvent, ability: ResolvedAbility | null): CastContext {
@@ -1753,7 +1799,9 @@ export class Arena {
     if (when.paidAtLeast !== undefined && ev.ctx.steps < when.paidAtLeast) return false
     // At full health before the heal landed.
     if (when.full && (ev.before ?? 0) < 1 - 1e-9) return false
-    const { overheal: _overheal, paidAtLeast: _paid, full: _full, targetBelow, ...rest } = when
+    // Cast in full: it had a cast time, not made instant.
+    if (when.fullCast && !((ev.ctx.ability?.castTime ?? 0) > 0)) return false
+    const { overheal: _overheal, paidAtLeast: _paid, full: _full, fullCast: _fullCast, targetBelow, ...rest } = when
     const needsTarget = targetBelow !== undefined || Object.values(rest).some((v) => v !== undefined && v !== false)
     if (!needsTarget) return true
     if (!ev.target && !ev.enemy) return false
