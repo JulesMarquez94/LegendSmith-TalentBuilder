@@ -2,8 +2,8 @@ import { counted, int, pct, sec, yd } from '../../game/format.ts'
 import type { TreeDef } from '../../talents/types.ts'
 import { buff, more, moreByStat, plus, proc, refund, talent } from '../authoring.ts'
 
-// Pyroblast (Jules, 29 Nov 2026): the Fire Staff's big hit, a 4 sec cast. Built in, Overheat: every 10
-// critical strikes of your direct damage give a stack that makes your next Pyroblast instant, up to 2.
+// Inferno Orb (Jules, 29 Nov 2026): the Fire Staff's big hit, a 4 sec cast. Built in, Overheat: every 10
+// critical strikes of your direct damage give a stack that makes your next Inferno Orb instant, up to 2.
 // Its tree: crit damage, a cheaper cast, a longer cast for more damage, fewer crits per stack, more
 // stacks, and two apex talents: haste after a full cast (Pyre Rush), or always a crit with your crit
 // chance turned into damage (Certain Ruin). It throws fire from a staff, so it needs one; its talents
@@ -16,8 +16,8 @@ const CAST = 4
 const SLOW = [0.5, 1]
 const SLOW_PCT = [15, 30]
 
-export const pyroblast: TreeDef = {
-  id: 'pyroblast',
+export const infernoOrb: TreeDef = {
+  id: 'inferno-orb',
   kind: 'damage',
   role: 'damage',
   madeFor: 'fire-staff',
@@ -27,7 +27,7 @@ export const pyroblast: TreeDef = {
   pointsPerRow: 2,
 
   ability: {
-    name: 'Pyroblast',
+    name: 'Inferno Orb',
     castTime: '4 sec cast',
     range: '40 range',
     description:
@@ -47,7 +47,7 @@ export const pyroblast: TreeDef = {
       return (
         `Hurls a huge ball of fire at the enemy nearest your crosshair within ${yd(a.range)} yd for ` +
         `${int(e.amount)} damage.${splash} Costs ${counted(a.cost, a.resource)}. Overheat: every ${c.crits} ` +
-        `critical strikes of your direct damage give a stack (up to ${c.max}) that makes your next Pyroblast ` +
+        `critical strikes of your direct damage give a stack (up to ${c.max}) that makes your next Inferno Orb ` +
         `instant (${sec(a.castTime)} sec cast otherwise).`
       )
     },
@@ -61,8 +61,8 @@ export const pyroblast: TreeDef = {
       row: 0,
       col: 0,
       per: [15, 30, 45],
-      text: "Pyroblast's critical strikes deal {}% more damage.",
-      does: (v) => [plus('critDamage', 'pyroblast', v)],
+      text: "Inferno Orb's critical strikes deal {}% more damage.",
+      does: (v) => [plus('critDamage', 'inferno-orb', v)],
     }),
     talent({
       id: 'lean-burn',
@@ -70,8 +70,8 @@ export const pyroblast: TreeDef = {
       row: 0,
       col: 1,
       per: [15, 30],
-      text: 'Pyroblast costs {}% less.',
-      does: (v) => [more('cost', 'pyroblast', -v)],
+      text: 'Inferno Orb costs {}% less.',
+      does: (v) => [more('cost', 'inferno-orb', -v)],
     }),
     talent({
       id: 'slow-burn',
@@ -79,8 +79,8 @@ export const pyroblast: TreeDef = {
       row: 0,
       col: 3,
       per: SLOW,
-      text: `Pyroblast takes {} sec longer to cast and deals ${SLOW_PCT.join('/')}% more damage.`,
-      does: (v) => [plus('castTime', 'pyroblast', v), more('amount', 'pyroblast', SLOW_PCT[SLOW.indexOf(v)])],
+      text: `Inferno Orb takes {} sec longer to cast and deals ${SLOW_PCT.join('/')}% more damage.`,
+      does: (v) => [plus('castTime', 'inferno-orb', v), more('amount', 'inferno-orb', SLOW_PCT[SLOW.indexOf(v)])],
     }),
 
     // Row 2
@@ -91,8 +91,8 @@ export const pyroblast: TreeDef = {
       col: 0,
       requires: 'white-heat',
       per: [25, 50],
-      text: 'When Pyroblast critically strikes, it gives back {}% of its cost.',
-      does: (v) => [proc('crit', 'pyroblast', [refund(v)])],
+      text: 'When Inferno Orb critically strikes, it gives back {}% of its cost.',
+      does: (v) => [proc('crit', 'inferno-orb', [refund(v)])],
     }),
     talent({
       id: 'quick-ignition',
@@ -101,7 +101,7 @@ export const pyroblast: TreeDef = {
       col: 1,
       per: [2, 4],
       text: 'Overheat needs {} fewer critical strikes for each stack.',
-      does: (v) => [plus('chargeCrits', 'pyroblast', -v)],
+      does: (v) => [plus('chargeCrits', 'inferno-orb', -v)],
     }),
     talent({
       id: 'searing-burst',
@@ -109,8 +109,8 @@ export const pyroblast: TreeDef = {
       row: 1,
       col: 2,
       per: [10, 20, 30],
-      text: '{}% of each Pyroblast hit splashes onto every other enemy within 8 yd of its target.',
-      does: (v) => [plus('splash', 'pyroblast', v)],
+      text: '{}% of each Inferno Orb hit splashes onto every other enemy within 8 yd of its target.',
+      does: (v) => [plus('splash', 'inferno-orb', v)],
     }),
 
     // Row 3
@@ -122,7 +122,7 @@ export const pyroblast: TreeDef = {
       requires: 'quick-ignition',
       per: [1, 2],
       text: 'Overheat holds {} more stacks.',
-      does: (v) => [plus('chargeMax', 'pyroblast', v)],
+      does: (v) => [plus('chargeMax', 'inferno-orb', v)],
     }),
 
     // Row 4: the two apex talents
@@ -133,9 +133,9 @@ export const pyroblast: TreeDef = {
       col: 0,
       requires: 'fuel-the-pyre',
       text:
-        'Pyroblast always critically strikes. Your critical chance raises its damage by as much instead ' +
+        'Inferno Orb always critically strikes. Your critical chance raises its damage by as much instead ' +
         '(25% critical chance: 25% more damage).',
-      does: () => [plus('critChance', 'pyroblast', 100), moreByStat('amount', 'pyroblast', 'crit')],
+      does: () => [plus('critChance', 'inferno-orb', 100), moreByStat('amount', 'inferno-orb', 'crit')],
     }),
     talent({
       id: 'pyre-rush',
@@ -143,9 +143,9 @@ export const pyroblast: TreeDef = {
       row: 3,
       col: 3,
       requires: 'slow-burn',
-      text: 'When you cast Pyroblast in full (not made instant), you gain 40% haste for 8 sec.',
+      text: 'When you cast Inferno Orb in full (not made instant), you gain 40% haste for 8 sec.',
       does: () => [
-        proc('cast', 'pyroblast', [buff({ id: 'pyre-rush', name: 'Pyre Rush', duration: 8, stats: { haste: 40 } })], {
+        proc('cast', 'inferno-orb', [buff({ id: 'pyre-rush', name: 'Pyre Rush', duration: 8, stats: { haste: 40 } })], {
           when: { fullCast: true },
         }),
       ],

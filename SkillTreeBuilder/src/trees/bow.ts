@@ -74,7 +74,7 @@ const tree: TreeDef = {
       name: 'Fletching',
       row: 0,
       col: 2,
-      per: [2, 4],
+      per: [1, 2],
       text: 'Swift Arrow gives {} more focus.',
       does: (v) => [plus('restore', ARROW_FOCUS, v)],
     }),
@@ -110,7 +110,7 @@ const tree: TreeDef = {
       name: 'Double Nock',
       row: 1,
       col: 3,
-      per: [5, 10],
+      per: [3, 6],
       text: 'You have +{}% echo: the chance to cast an ability again for free.',
       does: (v) => [stat('echo', v)],
     }),
@@ -122,7 +122,7 @@ const tree: TreeDef = {
       row: 2,
       col: 1,
       requires: 'steady-aim',
-      per: [0.25, 0.5],
+      per: [0.1, 0.2],
       text: 'When Swift Arrow hits, it casts {} sec faster until you use any other ability.',
       does: (v) => [
         proc('hit', ARROW, [
@@ -142,7 +142,7 @@ const tree: TreeDef = {
       row: 2,
       col: 2,
       requires: 'fletching',
-      per: [2, 4],
+      per: [1, 2],
       text: 'Every 5 sec, you gain {} focus.',
       does: (v) => [proc('second', 'second', [restore(v)], { every: 5 })],
     }),
@@ -165,13 +165,13 @@ const tree: TreeDef = {
       requires: 'focused-mind',
       text:
         'Swift Arrow also leaves a bleed on its target: 25 damage every sec for 5 sec. Over those 5 sec it gives ' +
-        'you that arrow’s focus again, a fifth every second in whole focus (12 focus comes as 2, 2, 3, 2, 3). ' +
+        'you a quarter of that arrow’s focus again, spread over the 5 sec in whole focus (12 focus gives 3 more, as 0, 1, 0, 1, 1). ' +
         'It never stacks: another arrow on a bleeding target adds 5 sec, and its focus, to the bleed. Nothing ' +
         'else makes it last longer.',
       does: () => [
         proc('hit', ARROW, [
           apply(dot(25, BLEED, 1, 'event', { name: 'Barbed Arrow', fixedDuration: true, addsDuration: true })),
-          { do: 'trickle', pct: 100, seconds: BLEED, extends: true },
+          { do: 'trickle', pct: 25, seconds: BLEED, extends: true },
         ]),
       ],
     }),

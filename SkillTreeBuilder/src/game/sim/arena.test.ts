@@ -60,8 +60,8 @@ describe("Radiant Bolt's tree", () => {
     const kit = healerKit([null, null, null, null, null], {
       'lifewarden-staff': { attunement: 2, meditation: 2, 'deep-reserves': 3, 'clear-sight': 2, 'quickened-light': 2 },
     })
-    expect(bolt(kit).effects[1].restore).toBe(28)
-    expect(kit.character.stats).toMatchObject({ resourceRegen: 12, maxResource: 1300 })
+    expect(bolt(kit).effects[1].restore).toBe(24)
+    expect(kit.character.stats).toMatchObject({ resourceRegen: 10, maxResource: 1300 })
     expect(kit.character.lines.crit.talents).toBe(6)
     expect(kit.character.lines.haste.talents).toBe(6)
     expect(bolt(kit).castTime).toBeCloseTo(1.5 / 1.06)
@@ -72,7 +72,7 @@ describe("Radiant Bolt's tree", () => {
       'lifewarden-staff': { 'quickened-light': 2, 'clear-sight': 2, lightspeed: 1, afterglow: 2 },
     })
     expect(bolt(kit)).toMatchObject({ castTime: 0, charges: 3, cooldown: 3 })
-    expect(bolt(kit).effects[1].restore).toBe(40)
+    expect(bolt(kit).effects[1].restore).toBe(30)
     const arena = new Arena(kit, QUIET, { seed: 7 })
     for (let i = 0; i < 3; i++) {
       cast(arena, 0)
