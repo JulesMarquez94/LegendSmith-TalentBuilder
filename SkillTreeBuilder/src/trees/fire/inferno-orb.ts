@@ -2,8 +2,9 @@ import { counted, int, pct, sec, yd } from '../../game/format.ts'
 import type { TreeDef } from '../../talents/types.ts'
 import { apply, buff, dot, more, moreByStat, plus, proc, talent } from '../authoring.ts'
 
-// Inferno Orb (Jules, 29 Nov 2026): the Fire Staff's big hit, a 4 sec cast. Built in, Overheat: every 8 (10
-// at first) critical strikes of your direct damage give a stack that makes your next Inferno Orb instant, up to 2.
+// Inferno Orb (Jules, 29 Nov 2026): the Fire Staff's big hit, a 4 sec cast. Built in, Overheat: every 16 critical
+// strikes of your direct damage give a stack that makes your next Inferno Orb instant: 1 at a time, 3 with Deep Overheat.
+// Made for the staff, but any damage weapon can cast it (Jules: "selectable on all characters").
 // Its tree: crit damage, a cheaper cast, a longer cast for more damage, fewer crits per stack, more
 // stacks, and two apex talents: haste after a full cast (Pyre Rush), or always a crit with your crit
 // chance turned into damage (Certain Ruin). It throws fire from a staff, so it needs one; its talents
@@ -24,7 +25,6 @@ export const infernoOrb: TreeDef = {
   kind: 'damage',
   role: 'damage',
   madeFor: 'fire-staff',
-  needs: 'staff',
   color: '#ff5a1f',
   columns: 4,
   pointsPerRow: 2,
@@ -34,14 +34,14 @@ export const infernoOrb: TreeDef = {
     castTime: '4 sec cast',
     range: '40 range',
     description:
-      'Hurl a huge ball of fire at the enemy nearest your crosshair. Every 8 critical strikes of your direct damage make the next one instant (Overheat, up to 2).',
+      'Hurl a huge ball of fire at the enemy nearest your crosshair. Every 16 critical strikes of your direct damage make the next one instant (Overheat).',
   },
   spec: {
     tags: ['ranged'],
     cost: 3,
     castTime: CAST,
     range: 40,
-    critCharge: { name: 'Overheat', crits: 8, max: 2 },
+    critCharge: { name: 'Overheat', crits: 16, max: 1 },
     effects: [{ type: 'damage', amount: 1800 }],
     text: (a) => {
       const e = a.effects[0]
@@ -106,8 +106,8 @@ export const infernoOrb: TreeDef = {
       name: 'Quick Ignition',
       row: 1,
       col: 1,
-      per: [2, 4],
-      text: 'Overheat needs {} fewer critical strikes for each stack (8: 6 or 4).',
+      per: [1, 2],
+      text: 'Overheat needs {} fewer critical strikes for each stack (16: 15 or 14).',
       does: (v) => [plus('chargeCrits', 'inferno-orb', -v)],
     }),
     talent({
@@ -128,7 +128,7 @@ export const infernoOrb: TreeDef = {
       col: 1,
       requires: 'quick-ignition',
       per: [1, 2],
-      text: 'Overheat holds {} more stacks.',
+      text: 'Overheat holds {} more stacks (2 or 3).',
       does: (v) => [plus('chargeMax', 'inferno-orb', v)],
     }),
 

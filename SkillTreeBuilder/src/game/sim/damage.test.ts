@@ -1445,27 +1445,28 @@ describe('Inferno Orb', () => {
     expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 1, damage: 1800 })
   })
 
-  it('becomes instant for a stack of Overheat every 8 direct-damage crits, up to 2, one used per cast', () => {
+  it('becomes instant for a stack of Overheat every 16 direct-damage crits, one at a time, used by the cast', () => {
     const arena = ready(sureCrits(pyroKit()))
-    for (let i = 0; i < 7; i++) cast(arena, 0)
+    for (let i = 0; i < 15; i++) cast(arena, 0)
     expect(overheat(arena)).toBe(0)
-    expect(arena.chargeProgress('inferno-orb')).toBe(7)
+    expect(arena.chargeProgress('inferno-orb')).toBe(15)
     cast(arena, 0)
     expect(overheat(arena)).toBe(1)
     expect(arena.current(1)!.castTime).toBe(0)
-    for (let i = 0; i < 20; i++) cast(arena, 0)
-    expect(overheat(arena)).toBe(2)
+    // One at a time: 16 more crits change nothing.
+    for (let i = 0; i < 16; i++) cast(arena, 0)
+    expect(overheat(arena)).toBe(1)
     arena.resource = 1000
     arena.press(1)
     arena.step(DT)
     expect(arena.cast).toBeNull()
     expect(damageOf(arena, 'Inferno Orb')?.hits).toBe(1)
-    expect(overheat(arena)).toBe(1)
+    expect(overheat(arena)).toBe(0)
   })
 
   it('needs fewer crits with Quick Ignition and holds more stacks with Deep Overheat', () => {
     const a = pyroKit({ 'quick-ignition': 2, 'deep-overheat': 2 }).slots[1]!
-    expect(a.critCharge).toEqual({ name: 'Overheat', crits: 4, max: 4 })
+    expect(a.critCharge).toEqual({ name: 'Overheat', crits: 14, max: 3 })
   })
 
   it('casts slower and hits harder with Slow Burn, and costs less with Lean Burn', () => {
@@ -1480,8 +1481,8 @@ describe('Inferno Orb', () => {
     cast(arena, 1)
     expect(arena.buffs.find((b) => b.id === 'pyre-rush')?.stats.haste).toBe(40)
     const crits = ready(sureCrits(pyroKit({ 'pyre-rush': 1, 'quick-ignition': 2 })))
-    // Quick Ignition 2: a stack every 4 crits.
-    for (let i = 0; i < 4; i++) cast(crits, 0)
+    // Quick Ignition 2: a stack every 14 crits.
+    for (let i = 0; i < 14; i++) cast(crits, 0)
     expect(overheat(crits)).toBe(1)
     crits.press(1)
     crits.step(DT)

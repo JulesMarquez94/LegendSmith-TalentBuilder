@@ -30,7 +30,6 @@ export const rainOfFire: TreeDef = {
   kind: 'damage',
   role: 'damage',
   madeFor: 'fire-staff',
-  needs: 'staff',
   color: '#ff6a2a',
   columns: 4,
   pointsPerRow: 2,
