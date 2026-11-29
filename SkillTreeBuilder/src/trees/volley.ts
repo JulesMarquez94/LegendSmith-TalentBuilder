@@ -3,7 +3,7 @@ import type { TreeDef } from '../talents/types.ts'
 import { buff, cooldown, more, plus, proc, selfBuff, talent } from './authoring.ts'
 
 // Volley (Jules, 29 Nov 2026, replacing the bow's splash buff): free, off the global cooldown, on an 8 sec
-// cooldown. Your next single-target spell, the main attack included, also hits the two enemies nearest its
+// cooldown. Your next single-target ranged spell (Jules: ranged abilities only), the main attack included, also hits the two enemies nearest its
 // target, but costs twice as much. A spell, so any damage weapon can cast it. Jules's talents: a smaller
 // cost increase, one to three more targets, and the apex Rapid Nock (spent by your main attack, its cooldown
 // drops to 1 sec). The rest is Claude's fill. The extra hits are the spell's own, so they carry its tags.
@@ -12,10 +12,10 @@ import { buff, cooldown, more, plus, proc, selfBuff, talent } from './authoring.
 const COOLDOWN = 8
 const NOCKED = 1
 
-/** The spell it changes: one whose damage lands on the enemy nearest your crosshair alone. */
-const SPELL = 'single-target'
+/** The spell it changes: a ranged one whose damage lands on the enemy nearest your crosshair alone. */
+const SPELL = { all: ['single-target', 'ranged'] } as const
 
-/** One stack, waiting for your next single-target spell this long. */
+/** One stack, waiting for your next single-target ranged spell this long. */
 const WAIT = 10
 
 export const volley: TreeDef = {
@@ -31,7 +31,7 @@ export const volley: TreeDef = {
     castTime: 'Instant',
     range: 'Self',
     cooldown: '8 sec cooldown',
-    description: 'Free. Your next single-target spell also hits the two enemies nearest its target, but costs twice as much.',
+    description: 'Free. Your next single-target ranged spell also hits the two enemies nearest its target, but costs twice as much.',
   },
   spec: {
     cooldown: COOLDOWN,
@@ -51,7 +51,7 @@ export const volley: TreeDef = {
       const extra = e.buff?.mods?.find((m) => m.key === 'targets')?.add ?? 2
       const dearer = e.buff?.mods?.find((m) => m.key === 'cost')?.pct ?? 100
       return (
-        `Your next single-target spell within ${sec(e.duration)} sec, your main attack included, also hits the ${extra} ` +
+        `Your next single-target ranged spell within ${sec(e.duration)} sec, your main attack included, also hits the ${extra} ` +
         `enemies nearest its target (within 8 yd of it), but costs ${pct(dearer)}% more. Free, off the global cooldown.`
       )
     },
@@ -130,7 +130,7 @@ export const volley: TreeDef = {
       col: 3,
       requires: 'quick-draw',
       per: [5, 10],
-      text: 'Volley waits {} sec longer for your next single-target spell.',
+      text: 'Volley waits {} sec longer for your next single-target ranged spell.',
       does: (v) => [plus('duration', 'volley', v)],
     }),
 

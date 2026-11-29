@@ -225,6 +225,9 @@ function strengthen(stats: Partial<CharStats> | undefined, s: Sums): Partial<Cha
 /** Abilities that cost resource are spells; so are their effects, for talents like Overdrive. */
 const isSpell = (tree: TreeDef) => (tree.spec?.cost ?? 0) > 0
 
+/** Farther than this reaches is ranged (yd): melee strikes reach 8 at most. */
+const RANGED_REACH = 8
+
 function effectTags(tree: TreeDef, effect: EffectSpec): Set<Tag> {
   const family = FAMILY_OF[effect.type]
   // A minion's attack is its own: it doesn't carry the main attack's tags.
@@ -236,6 +239,8 @@ function effectTags(tree: TreeDef, effect: EffectSpec): Set<Tag> {
   if (effect.type === 'damage' && (effect.radius ?? 0) > 0) tags.add('aoe')
   // A single-target hit (Volley gives those more targets).
   else if (effect.type === 'damage' && (effect.target ?? 'target') === 'target') tags.add('single-target')
+  // Ranged: its ability reaches farther than melee (8 yd), as the old Volley counted ranged hits.
+  if ((tree.spec?.range ?? 0) > RANGED_REACH) tags.add('ranged')
   if (isSpell(tree)) tags.add('spell')
   return tags
 }
@@ -372,6 +377,8 @@ function resolveAbilityWith(
   const single = ({ effect }: { effect: EffectSpec }) =>
     effect.type === 'damage' && (effect.target ?? 'target') === 'target' && !((effect.radius ?? 0) > 0)
   if (effects.some(single)) tags.add('single-target')
+  // A ranged ability: it reaches farther than melee (Swift Arrow, Aimed Shot, Doom Bolt, Fireball…).
+  if ((spec.range ?? 0) > RANGED_REACH) tags.add('ranged')
   const get = (key: ValueKey) => sum(mods, key, tags, stats)
   const haste = 1 + stats.haste / 100
   const baseGcd = spec.gcd ?? 1

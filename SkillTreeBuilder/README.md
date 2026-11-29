@@ -342,7 +342,7 @@ Embers), and `startCount` on a proc that counts with `every`, so Flame Cadence's
 2nd Fireball and lands on the 3rd, 6th, 9th.
 
 **Inferno Orb** (Jules's design, made for the Fire Staff; it needs a staff) is the big hit: a 4 sec cast
-for 300 mana (3 points) that hits for 1,800. Built in, **Overheat**: every 8 (10 at first) critical strikes of your
+for 300 mana (3 points) that hits for 1,800. Built in, **Overheat**: every 16 critical strikes of your
 direct damage, from any ability, give a stack (up to 2) that makes your next Inferno Orb instant; each
 instant cast uses one stack. Its tree:
 
@@ -352,9 +352,9 @@ instant cast uses one stack. Its tree:
 | 1 | Lean Burn | 2 | Inferno Orb costs 15/30% less |
 | 1 | Slow Burn | 2 | Inferno Orb takes 0.5/1 sec longer to cast and deals 15/30% more damage |
 | 2 | Afterburn (needs White Heat) | 2 | Its target burns for 15/30% of the hit over 6 sec |
-| 2 | Quick Ignition | 2 | Overheat needs 2/4 fewer crits per stack (6 or 4) |
+| 2 | Quick Ignition | 2 | Overheat needs 1/2 fewer crits per stack (15 or 14) |
 | 2 | Searing Burst | 3 | 10/20/30% of each hit splashes onto every other enemy within 8 yd |
-| 3 | Deep Overheat (needs Quick Ignition) | 2 | Overheat holds 1/2 more stacks (3 or 4) |
+| 3 | Deep Overheat (needs Quick Ignition) | 2 | Overheat holds 1/2 more stacks (2 or 3; 1 by default) |
 | 4 | Certain Ruin (needs Fuel the Pyre) | 1 | Apex: Inferno Orb always crits, and your critical chance raises its damage by as much instead |
 | 4 | Pyre Rush (needs Slow Burn) | 1 | Apex: a Inferno Orb cast in full (not made instant) gives you 40% haste for 8 sec |
 
@@ -408,6 +408,9 @@ smaller than the game's first version (10.4); Wide Storm gives it back. Its tree
 | 4 | Lingering Blaze (needs Wide Storm) | 1 | Apex: it keeps falling 3 sec after you stop, for free, but then has a 3 sec cooldown |
 
 Wildfire, Lean Clouds, Quickfall, Wide Storm and Lingering Blaze are Jules's; the rest is Claude's fill.
+
+Inferno Orb, Ember Flurry and Rain of Fire are made for the staff but need no weapon (Jules: "selectable on all
+characters"): any damage weapon can cast them.
 
 **Channel costs** (29 Nov, Jules: "mana generation is too strong and the channels do not consume enough resource, scale it
 thinking of imps"): a channel spends points the way the book spends imps, so a full bar (10 points) lasts a burst, not a
@@ -521,8 +524,8 @@ with that:
   target (it counts them before Devour eats them).
 
 **Volley** (made for the bow, any damage weapon can cast it; redesigned by Jules on 29 Nov) is free, off the global
-cooldown, on an 8 sec cooldown: your next **single-target spell** (its damage lands on the enemy nearest your crosshair
-alone; the main attack counts) also hits the **2 enemies nearest its target** (within 8 yd of it), but **costs twice as
+cooldown, on an 8 sec cooldown: your next **single-target ranged spell** (its damage lands on the enemy nearest your
+crosshair alone, from farther than melee: any ability reaching more than 8 yd is `ranged`; the main attack counts) also hits the **2 enemies nearest its target** (within 8 yd of it), but **costs twice as
 much**. Its tree:
 
 | Row | Talent | Ranks | What it does |

@@ -28,7 +28,6 @@ export const emberFlurry: TreeDef = {
   kind: 'damage',
   role: 'damage',
   madeFor: 'fire-staff',
-  needs: 'staff',
   color: '#ff8a3d',
   columns: 4,
   pointsPerRow: 2,
