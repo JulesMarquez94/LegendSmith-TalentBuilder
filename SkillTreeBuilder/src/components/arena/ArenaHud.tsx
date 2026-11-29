@@ -81,6 +81,7 @@ export function PlayerBars({ arena }: { arena: Arena }) {
           <div className="bar__fill" style={{ width: `${(arena.resource / max) * 100}%` }} />
           <span className="bar__text">
             {arena.kit.resource} {int(arena.resource)} / {int(max)} · +{sec(arena.resourceRegen())}/sec
+            {arena.kit.regenInCombat && !arena.inCombat && ' (out of combat)'}
             {arena.reservoir >= 1 && ` · Reservoir ${int(arena.reservoir)}`}
           </span>
         </div>

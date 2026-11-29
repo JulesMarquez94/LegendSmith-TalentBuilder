@@ -522,6 +522,11 @@ export interface ProcSpec {
   chance?: number
   /** Fires on every Nth matching event. */
   every?: number
+  /**
+   * The count `every` starts from. With 1, it first goes off one event early, then every Nth: a buff
+   * for the next cast that comes on the 2nd Fireball lands on the 3rd, 6th, 9th (Flame Cadence).
+   */
+  startCount?: number
   /** Seconds before it can go off again. */
   cooldown?: number
   actions: Action[]

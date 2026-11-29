@@ -114,6 +114,8 @@ export interface Kit {
   role: ArtifactDef['role']
   /** Resource a fight starts with. */
   resourceStart: number
+  /** The resource regenerates only in combat (the Fire Staff's mana). */
+  regenInCombat: boolean
   level: number
   /** The level's share of level 60's strength: the arena scales its fights by it. */
   levelShare: number
@@ -460,6 +462,7 @@ export function buildKit(input: BuildInput): Kit {
     resource: input.artifact.resource,
     role: input.artifact.role,
     resourceStart: input.artifact.resourceStart ?? character.stats.maxResource,
+    regenInCombat: input.artifact.regenInCombat ?? false,
     level: input.level ?? MAX_LEVEL,
     levelShare: levelShare(input.level ?? MAX_LEVEL),
     character,

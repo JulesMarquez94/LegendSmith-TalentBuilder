@@ -12,6 +12,7 @@ import { volley } from './volley.ts'
 import { festeringWound } from './wound.ts'
 import { backstab, eviscerate, fanOfKnives, rupture, twinDaggers } from './daggers.ts'
 import { fervor } from './fervor.ts'
+import { fireStaff } from './fire/staff.ts'
 import { tomeOfDawn } from './healer/dawn.ts'
 import { bloom, chainHeal, conduit, healingRain, mend, renew } from './healer/heals.ts'
 import { lifewardenStaff } from './healer/staff.ts'
@@ -36,15 +37,17 @@ import { swordAndShield } from './tank/shield.ts'
 export const POINT_RULES: PointRules = { total: pointsAt(MAX_LEVEL), perTree: 10, perSmall: 5 }
 
 /**
- * Every artifact that can be held, two per seat: tank, healer, melee and ranged damage. The picker
- * groups them by seat. Add new ones here. The Sword & Shield, Greatsword, Tome of Dawn and Spear are
- * first versions (`firstVersion`), to be replaced by their real designs.
+ * Every artifact that can be held, at least two per seat: tank, healer, melee and ranged damage (the
+ * Fire Staff makes three ranged). The picker groups them by seat. Add new ones here. The Sword & Shield,
+ * Greatsword, Tome of Dawn and Spear are first versions (`firstVersion`), to be replaced by their real
+ * designs.
  */
 export const ARTIFACTS: readonly ArtifactDef[] = [
   lifewardenStaff,
   tomeOfSummoning,
   twinDaggers,
   ashwoodLongbow,
+  fireStaff,
   swordAndShield,
   greatsword,
   tomeOfDawn,
@@ -116,4 +119,4 @@ export const STARTING_LOADOUT: Loadout = {
   ranks: {},
 }
 
-export { ashwoodLongbow, greatsword, spear, swordAndShield, tomeOfDawn, tomeOfSummoning, twinDaggers }
+export { ashwoodLongbow, fireStaff, greatsword, spear, swordAndShield, tomeOfDawn, tomeOfSummoning, twinDaggers }

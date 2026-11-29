@@ -1,7 +1,7 @@
 # LegendSmith Talent Builder
 
 A WoW Classic–style talent builder for testing LegendSmith's skill trees. You hold an artifact (one of
-eight weapons: two tanks, two healers, two melee and two ranged damage dealers), level up from 1 to 60,
+nine weapons: two tanks, two healers, two melee and three ranged damage dealers), level up from 1 to 60,
 fill eight slots, and each slotted ability brings its own talent tree. Trinkets set your stats, every ability shows its live numbers, and a **Test arena** lets
 you play the build against dummies or a boss. The **Interface** tab is a clickable prototype of the game's own screens.
 
@@ -64,8 +64,8 @@ Renew, Retribution and Shared Burden.
 
 ## The artifacts
 
-Two for every seat in a group. Each artifact's `reach` (melee or ranged) and role set its seat, and the
-picker groups them by it.
+At least two for every seat in a group (three ranged since the Fire Staff). Each artifact's `reach`
+(melee or ranged) and role set its seat, and the picker groups them by it.
 
 | Seat | Artifact | Resource | Main attack | File |
 | --- | --- | --- | --- | --- |
@@ -77,6 +77,7 @@ picker groups them by it.
 | Melee damage | **Spear** (first version) | Vigor | Thrust and Sweep | `src/trees/spear.ts` |
 | Ranged damage | Tome of Summoning | Imps | Summon Imp | `src/trees/necro/tome.ts` |
 | Ranged damage | Ashwood Longbow | Focus | Swift Arrow | `src/trees/bow.ts` |
+| Ranged damage | **Fire Staff** (WIP: talents under test) | Mana | Fireball | `src/trees/fire/staff.ts` |
 
 The four **first versions** were improvised so every seat has two weapons, and are meant to be replaced
 by their real designs. Each sets `firstVersion: true`, opens with a `FIRST VERSION` comment and says so
@@ -267,6 +268,34 @@ The new mechanics behind it:
 | --- | --- |
 | Damage (pick 3) | Plague (free; rotates the Pox, Blight and Malady DoTs), Harvest (instant, 5 imps, no cooldown; hits every enemy once per DoT on it), Festering Rot (3 imps; a stack of a small DoT, each on its own 24 sec timer), Miasma (5 imps, 30 sec cooldown; a 3 sec cloud that gives everyone inside a stack of Pox every second), Necrotic Explosion (area burst), Ashfall (a damaging zone) |
 | Ultimate | Fervor (you and your group gain 30% haste for 20 sec), Blood Frenzy (+20% haste for you for 30 sec, 3 min cooldown) |
+
+The **Fire Staff** (29 Nov 2026, first talents for Jules to test) is the ranged caster on mana, and
+the first weapon whose resource **regenerates only in combat** (`regenInCombat`). Mana **starts empty**
+(1,000 at most) and comes back 40 a second from the first hit you or your group deal or take until
+5 sec after the last; out of combat it stays where it is. Its main attack, **Fireball**, is a 1.5 sec
+cast for 330 that restores 20 mana: a little, as most of the mana is the regeneration. A point is
+100 mana (`unit: 100`), so a 3-point spell (Doom Bolt, Aimed Shot's size) costs 300 and takes about
+5.5 sec of combat to afford, as three arrows do on the bow or three imps on the book. The arena's
+mana bar says "(out of combat)" while it can't regenerate. Its tree:
+
+| Row | Talent | Ranks | What it does |
+| --- | --- | --- | --- |
+| 1 | Kindling | 2 | +3/6% critical chance |
+| 1 | Smoulder | 2 | 5/10 more mana per sec in combat |
+| 1 | Searing Heat | 3 | Your direct damage deals 4/8/12% more |
+| 2 | Fire Sight (needs Kindling) | 2 | Your direct damage has +4/8% critical chance |
+| 2 | Banked Embers (needs Smoulder) | 2 | Below 30% mana, you regenerate 25/50% faster |
+| 2 | Cinders (needs Searing Heat) | 2 | A Fireball crit burns its target for 20/40% of the hit over 4 sec |
+| 3 | Flame Cadence (needs Fire Sight) | 1 | Every third Fireball is instant and certain to crit |
+| 3 | Ember Siphon | 2 | Every crit of your damage gives back 15/30 mana, at most once a second |
+| 3 | Flashpoint (needs Cinders) | 1 | +30% critical damage: crits land for 180% instead of 150% |
+| 4 | Bellows (needs Ember Siphon) | 1 | Keystone: every Fireball hit adds 5 mana per sec for 10 sec, up to 6 stacks (30 more per sec) |
+
+New in the sim for it: `regenInCombat` on an artifact (the arena tracks combat: any hit dealt or
+taken, by you or the bots, keeps you in it for 5 sec), and `startCount` on a proc that counts with
+`every`, so Flame Cadence's buff comes with the 2nd Fireball and lands on the 3rd, 6th, 9th. Its
+own spells in the game (Pyroblast, Fire Beam, Rain of Fire) are not on the builder yet: it casts the
+shared damage spells for now.
 
 The **Twin Daggers** build combo points (up to 6) with Quick Strike: hold the key to keep striking.
 Fan of Knives and Backstab build them too. **Combo points pay in steps**: an ability that costs 2

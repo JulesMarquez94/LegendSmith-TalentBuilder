@@ -55,6 +55,8 @@ const FURY_STACKS = 10
 const SWELL_STACKS = 10
 /** Adds swing at the tank this often. */
 const ADD_SWING = 2
+/** You stay in combat this long after the last hit you or your group dealt or took. */
+const COMBAT_LINGER = 5
 
 // ---------- Geometry ----------
 
@@ -475,6 +477,8 @@ export class Arena {
   private resourceName: string
   private readonly requests = new Map<number, { until: number; fresh: boolean }>()
   private readonly procCounts = new Map<string, number>()
+  /** Until when you're in combat: a few seconds past the last hit you or your group dealt or took. */
+  private combatUntil = -Infinity
   private readonly refunded = new Set<number>()
   private readonly cycles = new Map<string, number>()
   private readonly schedule: { event: ScenarioEvent; next: number }[]
@@ -672,7 +676,19 @@ export class Arena {
     return (artifact && this.kit.resolve(artifact.treeId, this.buffMods(), this.stats())?.minion) ?? this.kit.minion
   }
 
+  /** In combat: you or your group dealt or took a hit in the last few seconds. */
+  get inCombat(): boolean {
+    return this.time < this.combatUntil
+  }
+
+  /** A hit dealt or taken: you're in combat, or stay in it. */
+  private engage() {
+    this.combatUntil = this.time + COMBAT_LINGER
+  }
+
+  /** Regeneration per second right now: none out of combat for a weapon that only regenerates in it. */
   resourceRegen(): number {
+    if (this.kit.regenInCombat && !this.inCombat) return 0
     const s = this.stats()
     const low = this.resource < this.maxResource * 0.3 ? 1 + s.lowResourceRegen / 100 : 1
     const share = s.resourceRegenPct + (this.inZone(this.player) ? s.zoneResourceRegen : 0)
@@ -1087,6 +1103,7 @@ export class Arena {
   /** Every hit you land on an enemy: direct damage, DoT ticks, minion attacks, damaging zones. */
   private hitEnemy(enemy: Enemy, base: number, e: ResolvedEffect, ctx: CastContext, opts: HitOptions): number {
     if (!enemy.alive) return 0
+    this.engage()
     let amount = base
     let crit = false
     if (!opts.fixed) {
@@ -1389,7 +1406,7 @@ export class Arena {
       if (p.when && !this.eventMeets(p.when, ev)) return
       if (p.every) {
         const key = `${rp.source.treeId}/${rp.source.talentId}/${i}`
-        const n = (this.procCounts.get(key) ?? 0) + 1
+        const n = (this.procCounts.get(key) ?? p.startCount ?? 0) + 1
         this.procCounts.set(key, n)
         if (n % p.every !== 0) return
       }
@@ -2473,6 +2490,7 @@ export class Arena {
     const dps = this.allies.reduce((sum, a) => (a.alive && !a.isPlayer ? sum + a.dps : sum), 0) * botBoost
     const adds = this.enemies.filter((e) => e.alive && !e.isBoss && Number.isFinite(e.hp))
     const target = adds[0] ?? (this.boss.alive ? this.boss : null)
+    if (target && dps > 0) this.engage()
     if (target && Number.isFinite(target.hp) && dps > 0) {
       target.hp -= dps * dt
       if (target.hp <= 0) this.killEnemy(target)
@@ -2496,6 +2514,7 @@ export class Arena {
    */
   private damage(a: Ally, written: number, source: string, quiet = false, swing?: Enemy) {
     if (!a.alive || written <= 0) return
+    this.engage()
     let amount = written * this.share
     const group = this.groupStats()
     const parry = swing && a.isPlayer ? this.stats().parry : 0
