@@ -1625,3 +1625,57 @@ describe('Rain of Fire, a channel that pays with every fall', () => {
     expect(arena.meter.resourceGained.get('Ash Cloud')).toBeCloseTo(25 * 4 + 5 * 4)
   })
 })
+
+describe('what a channel aims at', () => {
+  const staff = artifact('fire-staff')
+  // Two enemies left and right besides the big dummy; the left one can die.
+  const ROOM = {
+    ...DUMMIES,
+    extraEnemies: [
+      { name: 'Left', pos: { x: 15, y: 20 }, maxHp: 3000 },
+      { name: 'Right', pos: { x: 45, y: 20 }, maxHp: 1e9 },
+    ],
+  }
+  const kit = (slot: string) => noCrits(kitFor(staff, [slot, null, null, null, null, null]))
+  const ready = (slot: string) => {
+    const arena = new Arena(kit(slot), ROOM, { seed: 1 })
+    arena.player.pos = { x: 30, y: 40 }
+    arena.resource = 1000
+    return arena
+  }
+  const aimAt = (pos: { x: number; y: number }) => ({ move: { x: 0, y: 0 }, aim: pos, held: new Set<number>() })
+  const LEFT = { x: 15, y: 20 }
+  const RIGHT = { x: 45, y: 20 }
+  const enemy = (arena: Arena, name: string) => arena.enemies.find((e) => e.name === name)!
+  const runAimed = (arena: Arena, seconds: number, at: { x: number; y: number }) => {
+    for (let t = 0; t < seconds - 1e-9; t += DT) arena.step(DT, aimAt(at))
+  }
+
+  it('keeps a single-target channel on its enemy when the crosshair moves, and changes only when it dies', () => {
+    const arena = ready('ember-flurry')
+    arena.press(1)
+    arena.step(DT, aimAt(LEFT))
+    runAimed(arena, 2, RIGHT)
+    expect(enemy(arena, 'Left').hp).toBeLessThan(3000)
+    expect(enemy(arena, 'Right').hp).toBe(enemy(arena, 'Right').maxHp)
+    // 120 every 0.25 sec kills the left one in about 6 sec; then the one nearest the crosshair.
+    runAimed(arena, 6, RIGHT)
+    // A dead add leaves the fight.
+    expect(arena.enemies.some((e) => e.name === 'Left')).toBe(false)
+    expect(enemy(arena, 'Right').hp).toBeLessThan(enemy(arena, 'Right').maxHp)
+  })
+
+  it('places an area channel on the spot where its target stood: it stays there and follows nobody', () => {
+    const arena = ready('rain-of-fire')
+    arena.press(1)
+    arena.step(DT, aimAt(LEFT))
+    runAimed(arena, 1.5, LEFT)
+    const hpThere = enemy(arena, 'Left').hp
+    expect(hpThere).toBeLessThan(3000)
+    // The left one steps out of the fire; the rain keeps falling where it was.
+    enemy(arena, 'Left').pos = { x: 25, y: 30 }
+    runAimed(arena, 2, { x: 25, y: 30 })
+    expect(enemy(arena, 'Left').hp).toBe(hpThere)
+    expect(arena.cast?.channel).toBeDefined()
+  })
+})
