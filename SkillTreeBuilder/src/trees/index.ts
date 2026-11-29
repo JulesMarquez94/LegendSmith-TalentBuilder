@@ -14,6 +14,7 @@ import { backstab, eviscerate, fanOfKnives, rupture, twinDaggers } from './dagge
 import { fervor } from './fervor.ts'
 import { emberFlurry } from './fire/ember-flurry.ts'
 import { infernoOrb } from './fire/inferno-orb.ts'
+import { rainOfFire } from './fire/rain-of-fire.ts'
 import { fireStaff } from './fire/staff.ts'
 import { tomeOfDawn } from './healer/dawn.ts'
 import { bloom, chainHeal, conduit, healingRain, mend, renew } from './healer/heals.ts'
@@ -96,6 +97,7 @@ export const TREES: readonly TreeDef[] = [
   // Fire Staff
   infernoOrb,
   emberFlurry,
+  rainOfFire,
   // Bow
   aimedShot,
   multiShot,

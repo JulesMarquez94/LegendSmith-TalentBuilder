@@ -316,7 +316,9 @@ export function abilityLines(a: ResolvedAbility): NumberLine[] {
       format: int,
       better: 'down',
       detail: a.channel > 0
-        ? 'every second it runs'
+        ? a.paysPerTick
+          ? 'with every tick'
+          : 'every second it runs'
         : a.spendsAll
         ? `at least · spends all, ${pct(a.spendsAll.atFull)}× the effect with a full bar`
         : a.combo && a.combo.maxSteps > 1
@@ -371,7 +373,7 @@ export function abilityMeta(a: ResolvedAbility): string {
   else parts.push(a.castTime > 0 ? `${sec(a.castTime)} sec cast` : 'Instant')
   if (a.cost > 0) {
     const how =
-      a.channel > 0 ? ' a sec' : a.spendsAll ? ' or more, spends all' : a.combo && a.combo.maxSteps > 1 ? ' a step' : ''
+      a.channel > 0 ? (a.paysPerTick ? ' a tick' : ' a sec') : a.spendsAll ? ' or more, spends all' : a.combo && a.combo.maxSteps > 1 ? ' a step' : ''
     parts.push(`${counted(a.cost, a.resource)}${how}`)
   }
   if (a.cooldown > 0) parts.push(`${sec(a.cooldown)} sec ${a.charges > 1 ? `recharge · ${a.charges} charges` : 'cooldown'}`)

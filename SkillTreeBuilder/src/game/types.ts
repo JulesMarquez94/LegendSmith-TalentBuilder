@@ -121,6 +121,8 @@ export type AbilityKey =
   | 'chargeMax'
   /** A channel: % faster ticks, on top of haste (Ember Flurry's Quick Flurry). */
   | 'channelRate'
+  /** A channel: seconds it keeps ticking, for free, after it ends (Rain of Fire's Lingering Blaze). */
+  | 'linger'
 
 /** Numbers that belong to one effect of an ability. Talents aim these at the effect's tags. */
 export type EffectKey =
@@ -212,6 +214,7 @@ export const ABILITY_KEYS: ReadonlySet<ValueKey> = new Set<ValueKey>([
   'chargeCrits',
   'chargeMax',
   'channelRate',
+  'linger',
 ])
 
 export type EffectType =
@@ -586,6 +589,11 @@ export interface AbilitySpec {
    * move) or can't pay, and `cost` is what it takes every second, paid at the start of each second.
    */
   channel?: number
+  /**
+   * A channel's payment: 'second' (default: `cost` every second, Ember Flurry) or 'tick' (`cost` with every
+   * tick, so faster ticks spend faster: Rain of Fire). A channel's cooldown starts when it ends.
+   */
+  channelPay?: 'second' | 'tick'
   /** Off the global cooldown, but not while you cast (Teleport). A `whileCasting` talent lifts it. */
   notWhileCasting?: boolean
   /** A passive: its effects fire on this event instead of being cast. */
@@ -714,6 +722,10 @@ export interface ResolvedAbility {
   critCharge?: { name: string; crits: number; max: number }
   /** A channel: seconds between ticks, with haste and talents; 0 for anything else. Its cost is per second. */
   channel: number
+  /** A channel pays its cost with every tick instead of every second. */
+  paysPerTick: boolean
+  /** A channel: seconds it keeps ticking for free after it ends. */
+  linger: number
   /** Can't be used while you cast. */
   notWhileCasting: boolean
   passive?: { on: EventKind; match: Match }
