@@ -1,0 +1,172 @@
+import { counted, int, pct, sec, yd } from '../../game/format.ts'
+import type { TreeDef } from '../../talents/types.ts'
+import { apply, buff, damage, more, plus, proc, restoreShare, talent } from '../authoring.ts'
+
+// Ember Flurry (Jules, 29 Nov 2026; the game's "Fire Beam"): a channel that throws a small fireball at the
+// enemy nearest your crosshair every 0.25 sec. Like every channel it has no set length: it drains your
+// mana every second until you run out or stop it, and haste makes the fireballs come faster. Jules's
+// talents: a cheaper channel, more damage, and two apex talents (stacks of damage that grow while you
+// channel and go when you stop; a chance on every fireball to call down a fire meteor). The rest is
+// Claude's fill. It throws fire from a staff, so it needs one; its talents aim only at itself.
+
+/** Its fireballs, and nothing else: the meteor and splashes don't count toward the procs. */
+const FIREBALL = { all: ['ember-flurry', 'ember'] } as const
+
+/** Rising Inferno: % more damage per fireball while you channel, and the most stacks. */
+const RISING = { pct: 2, stacks: 25 }
+
+/** Meteor Fall: the chance per fireball, its hit and its reach. */
+const METEOR = { chance: 5, amount: 600, radius: 4 }
+
+export const emberFlurry: TreeDef = {
+  id: 'ember-flurry',
+  kind: 'damage',
+  role: 'damage',
+  madeFor: 'fire-staff',
+  needs: 'staff',
+  color: '#ff8a3d',
+  columns: 4,
+  pointsPerRow: 2,
+
+  ability: {
+    name: 'Ember Flurry',
+    castTime: 'Channel',
+    range: '40 range',
+    description:
+      'Channel: throw a small fireball at the enemy nearest your crosshair every 0.25 sec, until you stop or run out of mana.',
+  },
+  spec: {
+    tags: ['ranged'],
+    // A point (100 mana) every second it runs.
+    cost: 1,
+    channel: 0.25,
+    range: 40,
+    effects: [{ type: 'damage', amount: 120, tags: ['ember'] }],
+    text: (a) => {
+      const e = a.effects[0]
+      const splash = e.splash > 0 ? ` ${pct(e.splash)}% of each splashes onto every other enemy within 8 yd.` : ''
+      return (
+        `Channel: throws a fireball at the enemy nearest your crosshair within ${yd(a.range)} yd every ` +
+        `${sec(a.channel)} sec, for ${int(e.amount)} damage each.${splash} Costs ${counted(a.cost, a.resource)} ` +
+        'every second, and runs until you stop it (press it again, move or use another ability) or run out.'
+      )
+    },
+  },
+
+  talents: [
+    // Row 1
+    talent({
+      id: 'lean-stream',
+      name: 'Lean Stream',
+      row: 0,
+      col: 0,
+      per: [10, 20],
+      text: 'Ember Flurry costs {}% less every second.',
+      does: (v) => [more('cost', 'ember-flurry', -v)],
+    }),
+    talent({
+      id: 'searing-embers',
+      name: 'Searing Embers',
+      row: 0,
+      col: 1,
+      per: [5, 10, 15],
+      text: "Ember Flurry's fireballs deal {}% more damage.",
+      does: (v) => [more('amount', 'ember-flurry', v)],
+    }),
+    talent({
+      id: 'quick-flurry',
+      name: 'Quick Flurry',
+      row: 0,
+      col: 3,
+      per: [8, 16],
+      text: "Ember Flurry's fireballs come {}% faster.",
+      does: (v) => [plus('channelRate', 'ember-flurry', v)],
+    }),
+
+    // Row 2
+    talent({
+      id: 'spark-return',
+      name: 'Spark Return',
+      row: 1,
+      col: 0,
+      requires: 'lean-stream',
+      per: [0.5, 1],
+      text: "Each of Ember Flurry's critical strikes gives back {}% of your maximum @resource.",
+      does: (v) => [proc('crit', 'ember-flurry', [restoreShare(v)])],
+    }),
+    talent({
+      id: 'blazing-core',
+      name: 'Blazing Core',
+      row: 1,
+      col: 1,
+      requires: 'searing-embers',
+      per: [20, 40],
+      text: "Ember Flurry's critical strikes deal {}% more damage.",
+      does: (v) => [plus('critDamage', 'ember-flurry', v)],
+    }),
+    talent({
+      id: 'scattering-sparks',
+      name: 'Scattering Sparks',
+      row: 1,
+      col: 3,
+      per: [10, 20, 30],
+      text: '{}% of each Ember Flurry hit splashes onto every other enemy within 8 yd of its target.',
+      does: (v) => [plus('splash', 'ember-flurry', v)],
+    }),
+
+    // Row 3
+    talent({
+      id: 'fuel-line',
+      name: 'Fuel Line',
+      row: 2,
+      col: 0,
+      requires: 'spark-return',
+      per: [0.5, 1],
+      text: 'While you channel Ember Flurry, you regenerate {}% of your maximum @resource more every second.',
+      does: (v) => [
+        proc('cast', 'ember-flurry', [
+          buff({ id: 'fuel-line', name: 'Fuel Line', duration: Infinity, untilChannelEnds: true, stats: { resourceRegenPct: v } }),
+        ]),
+      ],
+    }),
+
+    // Row 4: the two apex talents
+    talent({
+      id: 'rising-inferno',
+      name: 'Rising Inferno',
+      row: 3,
+      col: 1,
+      requires: 'blazing-core',
+      text:
+        `Every fireball of Ember Flurry makes the next ones deal ${RISING.pct}% more damage, up to ${RISING.stacks} times ` +
+        `(${RISING.pct * RISING.stacks}%). The stacks are lost when you stop channelling.`,
+      does: () => [
+        proc('hit', FIREBALL, [
+          buff({
+            id: 'rising-inferno',
+            name: 'Rising Inferno',
+            duration: Infinity,
+            maxStacks: RISING.stacks,
+            untilChannelEnds: true,
+            mods: [more('amount', 'ember-flurry', RISING.pct)],
+          }),
+        ]),
+      ],
+    }),
+    talent({
+      id: 'meteor-fall',
+      name: 'Meteor Fall',
+      row: 3,
+      col: 3,
+      requires: 'scattering-sparks',
+      text:
+        `Each fireball of Ember Flurry has a ${METEOR.chance}% chance to call a fire meteor down on its target: ` +
+        `${METEOR.amount} damage to it and every enemy within ${METEOR.radius} yd.`,
+      does: () => [
+        proc('hit', FIREBALL, [apply(damage(METEOR.amount, 'event', { name: 'Fire Meteor', radius: METEOR.radius }))], {
+          chance: METEOR.chance,
+        }),
+      ],
+    }),
+  ],
+}

@@ -362,7 +362,29 @@ Fuel the Pyre and Searing Burst are Claude's fill; the rest is Jules's list. New
 `critCharge` on an ability (crits counted per ability; talents change `chargeCrits` and `chargeMax`),
 `consumesOne` on a buff (a cast uses one stack, not all), and a `fullCast` condition (Pyre Rush). The
 Certain Ruin bonus counts the critical chance on your sheet, not Fire Sight's bonus on direct damage.
-The staff's other spells in the game (Fire Beam, Rain of Fire) are not on the builder yet.
+
+**Ember Flurry** (Jules's design; the game's "Fire Beam", renamed) is the builder's first **channel**: a
+small fireball at the enemy nearest your crosshair every 0.25 sec, 120 each, for 100 mana (1 point)
+every second. A channel has **no set length**: it drains your resource every second, paid as each
+second starts, until you run out or stop it (press it again, move, or use another ability once the
+global cooldown allows), and haste makes its ticks come faster. The arena's cast bar drains with your
+mana while it runs. Its tree:
+
+| Row | Talent | Ranks | What it does |
+| --- | --- | --- | --- |
+| 1 | Lean Stream | 2 | Costs 10/20% less every second |
+| 1 | Searing Embers | 3 | Its fireballs deal 5/10/15% more damage |
+| 1 | Quick Flurry | 2 | Its fireballs come 8/16% faster |
+| 2 | Spark Return (needs Lean Stream) | 2 | Each crit gives back 0.5/1% of your maximum resource |
+| 2 | Blazing Core (needs Searing Embers) | 2 | Its crits deal 20/40% more damage |
+| 2 | Scattering Sparks | 3 | 10/20/30% of each hit splashes onto every other enemy within 8 yd |
+| 3 | Fuel Line (needs Spark Return) | 2 | While you channel it, 0.5/1% of your maximum resource more every second |
+| 4 | Rising Inferno (needs Blazing Core) | 1 | Apex: every fireball makes the next ones deal 2% more, up to 25 times (50%); lost when you stop |
+| 4 | Meteor Fall (needs Scattering Sparks) | 1 | Apex: each fireball has a 5% chance to call a fire meteor down: 600 to its target and every enemy within 4 yd |
+
+Lean Stream, Searing Embers and the two apex talents are Jules's; the rest is Claude's fill. New in the
+sim for it: `channel` on an ability (seconds between ticks; its `cost` is per second), `channelRate`
+(% faster ticks) and `untilChannelEnds` on a buff. The staff's Rain of Fire is not on the builder yet.
 
 The **Twin Daggers** build combo points (up to 6) with Quick Strike: hold the key to keep striking.
 Fan of Knives and Backstab build them too. **Combo points pay in steps**: an ability that costs 2

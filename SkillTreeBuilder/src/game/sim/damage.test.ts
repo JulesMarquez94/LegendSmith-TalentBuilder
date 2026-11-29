@@ -1464,3 +1464,92 @@ describe('Inferno Orb', () => {
     expect(arena.meter.resourceGained.get('Fuel the Pyre')).toBe(150)
   })
 })
+
+describe('Ember Flurry, a channel', () => {
+  const staff = artifact('fire-staff')
+  const flurryKit = (ranks: Record<string, number> = {}) =>
+    noCrits(kitFor(staff, ['ember-flurry', 'inferno-orb', null, null, null, null], { 'ember-flurry': ranks }))
+  const ready = (kit: Kit, mana = 1000) => {
+    const arena = new Arena(kit, DUMMIES, { seed: 1 })
+    arena.player.pos = { x: 30, y: 40 }
+    arena.resource = mana
+    return arena
+  }
+  const start = (arena: Arena) => {
+    arena.press(1)
+    arena.step(DT)
+  }
+  const buffOn = (arena: Arena, id: string) => arena.buffs.find((b) => b.id === id)
+
+  it('throws a fireball every 0.25 sec and pays 100 mana every second, with no set length', () => {
+    const arena = ready(flurryKit())
+    start(arena)
+    expect(arena.cast?.channel).toBeDefined()
+    expect(arena.cast?.end).toBe(Infinity)
+    expect(arena.resource).toBeCloseTo(900, 0)
+    run(arena, 2.95)
+    // A fireball at once and every 0.25 sec: 12 in 3 sec; three seconds paid.
+    expect(damageOf(arena, 'Ember Flurry')).toMatchObject({ hits: 12, damage: 12 * 120 })
+    expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(300)
+  })
+
+  it('runs until you run out of mana', () => {
+    const arena = ready(flurryKit(), 250)
+    start(arena)
+    run(arena, 5)
+    // 250, with 30 a second coming back in combat, pays for three seconds; the fourth finds about 40.
+    expect(arena.cast).toBeNull()
+    expect(arena.notice?.text).toBe('Not enough mana')
+    expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(300)
+  })
+
+  it('stops when you press it again, move, or cast something else', () => {
+    const pressed = ready(flurryKit())
+    start(pressed)
+    run(pressed, 1.1)
+    start(pressed)
+    expect(pressed.cast).toBeNull()
+    const moved = ready(flurryKit())
+    start(moved)
+    moved.step(DT, { move: { x: 1, y: 0 }, aim: null, held: new Set() })
+    expect(moved.cast).toBeNull()
+    const other = ready(flurryKit())
+    start(other)
+    run(other, 1.1)
+    other.press(2)
+    other.step(DT)
+    expect(other.cast?.ability.name).toBe('Inferno Orb')
+  })
+
+  it('throws faster with haste and Quick Flurry, and costs less with Lean Stream', () => {
+    const a = flurryKit({ 'quick-flurry': 2, 'lean-stream': 2 }).slots[1]!
+    expect(a.channel).toBeCloseTo(0.25 / 1.16)
+    expect(a.cost).toBeCloseTo(80)
+  })
+
+  it('grows with every fireball with Rising Inferno, and loses it all when you stop', () => {
+    const arena = ready(flurryKit({ 'rising-inferno': 1 }))
+    start(arena)
+    run(arena, 1.95)
+    expect(buffOn(arena, 'rising-inferno')?.stacks).toBe(8)
+    expect(arena.current(1)!.effects[0].amount).toBeCloseTo(120 * 1.16)
+    start(arena)
+    expect(buffOn(arena, 'rising-inferno')).toBeUndefined()
+  })
+
+  it('regenerates more while you channel with Fuel Line, and only then', () => {
+    const arena = ready(flurryKit({ 'fuel-line': 2 }))
+    start(arena)
+    expect(buffOn(arena, 'fuel-line')?.stats.resourceRegenPct).toBe(1)
+    start(arena)
+    expect(buffOn(arena, 'fuel-line')).toBeUndefined()
+  })
+
+  it('calls down fire meteors now and then with Meteor Fall', () => {
+    const arena = ready(flurryKit({ 'meteor-fall': 1 }))
+    start(arena)
+    run(arena, 9.9)
+    // 5% of about 40 fireballs: the deck gives two.
+    expect(damageOf(arena, 'Fire Meteor')?.hits).toBeGreaterThanOrEqual(2)
+  })
+})

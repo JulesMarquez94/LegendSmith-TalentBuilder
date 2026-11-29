@@ -315,7 +315,9 @@ export function abilityLines(a: ResolvedAbility): NumberLine[] {
       value: a.cost,
       format: int,
       better: 'down',
-      detail: a.spendsAll
+      detail: a.channel > 0
+        ? 'every second it runs'
+        : a.spendsAll
         ? `at least · spends all, ${pct(a.spendsAll.atFull)}× the effect with a full bar`
         : a.combo && a.combo.maxSteps > 1
           ? `a step · up to ${a.combo.maxSteps} steps for ${pct(comboStrength(a.combo.maxSteps, a.combo.perStep))}× the effect`
@@ -325,6 +327,15 @@ export function abilityLines(a: ResolvedAbility): NumberLine[] {
   const aura = a.effects.length > 0 && a.effects.every((e) => e.type === 'aura')
   if (a.autocast > 0) {
     out.push({ key: 'autocast', label: 'Goes off', value: a.autocast, format: (n) => `every ${sec(n)} sec`, better: 'down', detail: 'on its own, for free' })
+  } else if (a.channel > 0) {
+    out.push({
+      key: 'channel',
+      label: 'Channel',
+      value: a.channel,
+      format: (n) => `every ${sec(n)} sec`,
+      better: 'down',
+      detail: 'until you stop or run out',
+    })
   } else if (!a.passive && !aura) {
     out.push({
       key: 'cast',
@@ -356,9 +367,11 @@ export function abilityMeta(a: ResolvedAbility): string {
   const parts: string[] = []
   if (a.autocast > 0) parts.push(`Passive · every ${sec(a.autocast)} sec`)
   else if (a.passive || a.effects.every((e) => e.type === 'aura')) parts.push('Passive')
+  else if (a.channel > 0) parts.push('Channel')
   else parts.push(a.castTime > 0 ? `${sec(a.castTime)} sec cast` : 'Instant')
   if (a.cost > 0) {
-    const how = a.spendsAll ? ' or more, spends all' : a.combo && a.combo.maxSteps > 1 ? ' a step' : ''
+    const how =
+      a.channel > 0 ? ' a sec' : a.spendsAll ? ' or more, spends all' : a.combo && a.combo.maxSteps > 1 ? ' a step' : ''
     parts.push(`${counted(a.cost, a.resource)}${how}`)
   }
   if (a.cooldown > 0) parts.push(`${sec(a.cooldown)} sec ${a.charges > 1 ? `recharge · ${a.charges} charges` : 'cooldown'}`)

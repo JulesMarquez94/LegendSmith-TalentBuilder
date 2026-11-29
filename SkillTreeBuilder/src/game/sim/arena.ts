@@ -263,6 +263,8 @@ export interface ActiveBuff {
   ultimate?: boolean
   /** A cast that matches `consumeOn` uses up one stack, not all. */
   consumesOne?: boolean
+  /** Lost when your channel ends. */
+  untilChannelEnds?: boolean
 }
 
 /** The tags a `gain` event carries, so talents can aim at it with 'resource'. */
@@ -295,8 +297,11 @@ export interface Casting {
   /** Steps of its cost it paid for (combo weapons); 1 otherwise. */
   steps: number
   start: number
+  /** Infinity for a channel: it runs until stopped or unpaid. */
   end: number
   castId: number
+  /** A channel's state: when its next tick lands and its next second is paid, and what you had when it began. */
+  channel?: { nextTick: number; nextPay: number; startResource: number }
 }
 
 export interface Cooldown {
@@ -721,6 +726,7 @@ export class Arena {
     for (; this.time >= this.nextSecond; this.nextSecond += 1) {
       if (this.player.alive) this.emit({ kind: 'second', tags: SECOND_TAGS, ctx: this.newContext(null, -1, 0) })
     }
+    this.updateChannel()
     if (this.cast && this.time >= this.cast.end) {
       const c = this.cast
       this.cast = null
@@ -770,6 +776,15 @@ export class Arena {
     if (base.effects.every((e) => e.type === 'aura')) return `${base.name} is an aura: always on`
     if (!this.player.alive) return 'You are dead'
     const offGcd = base.gcd === 0
+    // A channel: pressing it again stops it; another ability stops it too, once the global cooldown allows.
+    if (this.cast?.channel) {
+      if (this.cast.slot === slot) {
+        this.stopChannel()
+        return 'ok'
+      }
+      if (!offGcd && this.time < this.gcdUntil) return 'busy'
+      if (!offGcd) this.stopChannel()
+    }
     if (!offGcd && (this.cast || this.time < this.gcdUntil)) return 'busy'
     if (this.cast && base.notWhileCasting) return `You can't use ${base.name} while casting`
     // Used again inside its return window, a teleport takes you back where you came from, for free.
@@ -784,6 +799,7 @@ export class Arena {
     if (a.castTime > 0 && input && Math.hypot(input.move.x, input.move.y) > 0) return "You can't cast while moving"
     const resource = this.kit.resource.toLowerCase()
     if (this.resource + 1e-6 < a.cost) return `Not enough ${resource}`
+    if (a.channel > 0) return this.startChannel(slot, a, input)
     if (a.effects.some((e) => e.type === 'restore' && e.tags.has('main-attack')) && this.kit.minion) {
       if (this.resource + 1 > this.maxResource + 1e-6) return `You command as many ${resource} as you can`
     }
@@ -832,6 +848,66 @@ export class Arena {
       this.cast = { slot, ability: a, cost, steps, start: this.time, end: this.time + a.castTime, castId }
     } else this.finish(a, castId, cost, input, steps)
     return 'ok'
+  }
+
+  /**
+   * Starts a channel: it pays its first second now, starts the global cooldown and goes off as a cast
+   * (procs on casts hear it once), then lands a tick at once and every `channel` sec after.
+   */
+  private startChannel(slot: number, a: ResolvedAbility, input?: ArenaInput): UseResult {
+    if (a.effects.some((e) => this.hitsEnemy(e) && e.target === 'target') && !this.mainTarget(a.range)) {
+      return a.range <= 8 ? 'Get closer to an enemy' : 'No enemy in range'
+    }
+    if (input && Math.hypot(input.move.x, input.move.y) > 0) return "You can't cast while moving"
+    const startResource = this.resource
+    this.spend(a.cost, a.name)
+    this.gcdStart = this.time
+    this.gcdUntil = this.time + a.gcd
+    const castId = ++this.castCounter
+    this.cast = {
+      slot,
+      ability: a,
+      cost: a.cost,
+      steps: 1,
+      start: this.time,
+      end: Infinity,
+      castId,
+      channel: { nextTick: this.time, nextPay: this.time + 1, startResource },
+    }
+    this.meter.casts.set(a.name, (this.meter.casts.get(a.name) ?? 0) + 1)
+    this.addLog(`You channel ${a.name}`, 'cast')
+    this.emit({ kind: 'cast', tags: a.tags, ctx: this.newContext(a, castId, a.cost) })
+    return 'ok'
+  }
+
+  /** A channel's seconds and ticks: each second paid as it starts (or the channel ends), each tick's effects landed. */
+  private updateChannel() {
+    const c = this.cast
+    if (!c?.channel) return
+    while (this.cast === c && c.channel.nextPay <= this.time + 1e-9) {
+      const now = this.current(c.slot) ?? c.ability
+      if (this.resource + 1e-6 < now.cost) {
+        this.stopChannel(`Not enough ${this.kit.resource.toLowerCase()}`)
+        return
+      }
+      this.spend(now.cost, now.name)
+      c.channel.nextPay += 1
+    }
+    while (this.cast === c && c.channel.nextTick <= this.time + 1e-9) {
+      // Each tick is its own cast for procs and crits, with what the channel is worth right now (stacks, haste).
+      const now = this.current(c.slot) ?? c.ability
+      const ctx = this.newContext(now, ++this.castCounter, 0)
+      this.runEffects(now, ctx, undefined, undefined, this.effectsForCast(now))
+      c.channel.nextTick += Math.max(0.05, now.channel || c.ability.channel)
+    }
+  }
+
+  /** Ends your channel, however it ends, and the buffs that last only while it does. */
+  private stopChannel(reason?: string) {
+    if (!this.cast?.channel) return
+    this.cast = null
+    this.buffs = this.buffs.filter((b) => !b.untilChannelEnds)
+    if (reason) this.notice = { text: reason, t: this.time }
   }
 
   /** An ability that spent more than its cost: each effect's amount, or its duration, is `k` times as much. */
@@ -1351,6 +1427,7 @@ export class Arena {
       consumeOn: spec.consumeOn,
       lostUnless: spec.lostUnless,
       consumesOne: spec.consumesOne,
+      untilChannelEnds: spec.untilChannelEnds,
       stacks,
       group: !!spec.group,
       ultimate,
@@ -2354,7 +2431,8 @@ export class Arena {
       return
     }
     const len = Math.hypot(input.move.x, input.move.y)
-    // You can't cast and move: walking waits for the cast to end (dashes and teleports still work).
+    // Moving ends a channel; a cast makes walking wait for it to end (dashes and teleports still work).
+    if (len > 0 && this.cast?.channel) this.stopChannel()
     if (len === 0 || this.cast) return
     const dir = { x: input.move.x / len, y: input.move.y / len }
     const speed = RUN_SPEED * (1 + this.stats().speed / 100)
@@ -2627,7 +2705,10 @@ export class Arena {
     a.hots = []
     a.shields = []
     a.dest = null
-    if (a.isPlayer) this.cast = null
+    if (a.isPlayer) {
+      this.stopChannel()
+      this.cast = null
+    }
     this.addLog(`${a.isPlayer ? 'You die' : `${a.name} dies`} to ${source}`, 'death')
   }
 
