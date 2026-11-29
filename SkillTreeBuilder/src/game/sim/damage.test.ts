@@ -782,31 +782,69 @@ describe('Doom Bolt absorbing', () => {
 })
 
 describe('Volley', () => {
-  it('splashes ranged single-target hits onto every enemy near the target, for 30%', () => {
-    const kit = noCrits(kitFor(artifact('ashwood-longbow'), ['volley', null, null, null, null, null]))
+  // The Fire Staff with Inferno Orb (3 points: 300 mana) and Volley; the big dummy is the target, the four small ones near it.
+  const staff = artifact('fire-staff')
+  const volleyKit = (ranks: Record<string, number> = {}) =>
+    noCrits(kitFor(staff, ['inferno-orb', 'volley', null, null, null, null], { volley: ranks }))
+  const ready = (kit: Kit) => {
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
-    arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 20
-    cast(arena, 0)
-    expect(damageOf(arena, 'Volley')).toBeUndefined()
-    run(arena, 1)
-    cast(arena, 1)
-    expect(arena.stats().splash).toBe(30)
-    cast(arena, 0)
-    const splash = damageOf(arena, 'Volley')!
-    expect(splash.hits).toBeGreaterThanOrEqual(3)
-    expect(splash.damage / splash.hits).toBeCloseTo(330 * 0.3)
+    arena.player.pos = { x: 30, y: 40 }
+    arena.resource = 1000
+    return arena
+  }
+  const volleyNow = (arena: Arena) => {
+    arena.press(2)
+    arena.step(DT)
+  }
+
+  it('is free and off the global cooldown, on an 8 sec cooldown', () => {
+    const v = volleyKit().slots[2]!
+    expect(v).toMatchObject({ cost: 0, castTime: 0, cooldown: 8, gcd: 0 })
   })
 
-  it("doesn't splash melee strikes", () => {
-    const kit = noCrits(kitFor(daggers, ['volley', null, null, null, null, null]))
-    const arena = new Arena(kit, DUMMIES, { seed: 1 })
-    arena.player.pos = { x: 30, y: 16 }
-    arena.resource = 2
+  it('makes the next single-target spell hit the two enemies nearest its target too, for twice the cost', () => {
+    const arena = ready(volleyKit())
+    volleyNow(arena)
+    expect(arena.buffs.some((b) => b.id === 'volley')).toBe(true)
+    expect(arena.current(1)!.cost).toBe(600)
     cast(arena, 1)
+    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 3, damage: 3 * 1800 })
+    expect(arena.meter.resourceSpent.get('Inferno Orb')).toBe(600)
+    expect(arena.buffs.some((b) => b.id === 'volley')).toBe(false)
+    // Spent: the next one is a single hit at its usual cost.
+    run(arena, 0.5)
+    cast(arena, 1)
+    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 4 })
+    expect(arena.meter.resourceSpent.get('Inferno Orb')).toBe(900)
+  })
+
+  it('hits more enemies with Spread Shot and raises the cost less with Light Quiver', () => {
+    const arena = ready(volleyKit({ 'spread-shot': 3, 'light-quiver': 2 }))
+    volleyNow(arena)
+    // 100% more, less 60%: 40% more.
+    expect(arena.current(1)!.cost).toBeCloseTo(420)
+    cast(arena, 1)
+    // Two and three more: all four small dummies (there are no more).
+    expect(damageOf(arena, 'Inferno Orb')?.hits).toBe(5)
+  })
+
+  it("takes 7 sec off its cooldown with Rapid Nock when the main attack spends it", () => {
+    const arena = ready(volleyKit({ 'rapid-nock': 1 }))
+    volleyNow(arena)
     cast(arena, 0)
-    expect(damageOf(arena, 'Quick Strike')?.hits).toBe(1)
-    expect(damageOf(arena, 'Volley')).toBeUndefined()
+    expect(damageOf(arena, 'Fireball')?.hits).toBe(3)
+    // 1.5 sec into its 8 sec cooldown, 7 come off: it is back.
+    volleyNow(arena)
+    expect(arena.buffs.some((b) => b.id === 'volley')).toBe(true)
+  })
+
+  it('keeps its full cooldown when another spell spends it', () => {
+    const arena = ready(volleyKit({ 'rapid-nock': 1 }))
+    volleyNow(arena)
+    cast(arena, 1)
+    volleyNow(arena)
+    expect(arena.buffs.some((b) => b.id === 'volley')).toBe(false)
+    expect(arena.notice?.text).toBe("Volley isn't ready yet")
   })
 })
 
@@ -1407,11 +1445,11 @@ describe('Inferno Orb', () => {
     expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 1, damage: 1800 })
   })
 
-  it('becomes instant for a stack of Overheat every 10 direct-damage crits, up to 2, one used per cast', () => {
+  it('becomes instant for a stack of Overheat every 8 direct-damage crits, up to 2, one used per cast', () => {
     const arena = ready(sureCrits(pyroKit()))
-    for (let i = 0; i < 9; i++) cast(arena, 0)
+    for (let i = 0; i < 7; i++) cast(arena, 0)
     expect(overheat(arena)).toBe(0)
-    expect(arena.chargeProgress('inferno-orb')).toBe(9)
+    expect(arena.chargeProgress('inferno-orb')).toBe(7)
     cast(arena, 0)
     expect(overheat(arena)).toBe(1)
     expect(arena.current(1)!.castTime).toBe(0)
@@ -1427,7 +1465,7 @@ describe('Inferno Orb', () => {
 
   it('needs fewer crits with Quick Ignition and holds more stacks with Deep Overheat', () => {
     const a = pyroKit({ 'quick-ignition': 2, 'deep-overheat': 2 }).slots[1]!
-    expect(a.critCharge).toEqual({ name: 'Overheat', crits: 6, max: 4 })
+    expect(a.critCharge).toEqual({ name: 'Overheat', crits: 4, max: 4 })
   })
 
   it('casts slower and hits harder with Slow Burn, and costs less with Lean Burn', () => {
@@ -1442,8 +1480,8 @@ describe('Inferno Orb', () => {
     cast(arena, 1)
     expect(arena.buffs.find((b) => b.id === 'pyre-rush')?.stats.haste).toBe(40)
     const crits = ready(sureCrits(pyroKit({ 'pyre-rush': 1, 'quick-ignition': 2 })))
-    // Quick Ignition 2: a stack every 6 crits.
-    for (let i = 0; i < 6; i++) cast(crits, 0)
+    // Quick Ignition 2: a stack every 4 crits.
+    for (let i = 0; i < 4; i++) cast(crits, 0)
     expect(overheat(crits)).toBe(1)
     crits.press(1)
     crits.step(DT)
@@ -1458,10 +1496,14 @@ describe('Inferno Orb', () => {
     expect(a.effects[0].amount).toBeCloseTo(1800 * 1.05)
   })
 
-  it('gives back half its cost on a crit with Fuel the Pyre', () => {
-    const arena = ready(sureCrits(pyroKit({ 'fuel-the-pyre': 2 })))
+  it('burns its target for 30% of the hit over 6 sec with Afterburn', () => {
+    const arena = ready(noCrits(pyroKit({ afterburn: 2 })))
     cast(arena, 1)
-    expect(arena.meter.resourceGained.get('Fuel the Pyre')).toBe(150)
+    run(arena, 6.5)
+    expect(damageOf(arena, 'Afterburn')?.hits).toBe(6)
+    // About 30% of the 1,800 hit (the sim's DoT ticks round a little above).
+    expect(damageOf(arena, 'Afterburn')?.damage).toBeGreaterThan(0.3 * 1800 * 0.95)
+    expect(damageOf(arena, 'Afterburn')?.damage).toBeLessThan(0.3 * 1800 * 1.15)
   })
 })
 
@@ -1481,26 +1523,26 @@ describe('Ember Flurry, a channel', () => {
   }
   const buffOn = (arena: Arena, id: string) => arena.buffs.find((b) => b.id === id)
 
-  it('throws a fireball every 0.25 sec and pays 100 mana every second, with no set length', () => {
+  it('throws a fireball every 0.25 sec and pays 300 mana every second, with no set length', () => {
     const arena = ready(flurryKit())
     start(arena)
     expect(arena.cast?.channel).toBeDefined()
     expect(arena.cast?.end).toBe(Infinity)
-    expect(arena.resource).toBeCloseTo(900, 0)
+    expect(arena.resource).toBeCloseTo(700, 0)
     run(arena, 2.95)
     // A fireball at once and every 0.25 sec: 12 in 3 sec; three seconds paid.
-    expect(damageOf(arena, 'Ember Flurry')).toMatchObject({ hits: 12, damage: 12 * 120 })
-    expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(300)
+    expect(damageOf(arena, 'Ember Flurry')).toMatchObject({ hits: 12, damage: 12 * 200 })
+    expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(900)
   })
 
-  it('runs until you run out of mana', () => {
-    const arena = ready(flurryKit(), 250)
+  it('runs until you run out of mana: a full bar lasts about 4 sec', () => {
+    const arena = ready(flurryKit(), 650)
     start(arena)
     run(arena, 5)
-    // 250, with 30 a second coming back in combat, pays for three seconds; the fourth finds about 40.
+    // 650, with 30 a second coming back in combat, pays for two seconds; the third finds about 110.
     expect(arena.cast).toBeNull()
     expect(arena.notice?.text).toBe('Not enough mana')
-    expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(300)
+    expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(600)
   })
 
   it('stops when you press it again, move, or cast something else', () => {
@@ -1524,7 +1566,7 @@ describe('Ember Flurry, a channel', () => {
   it('throws faster with haste and Quick Flurry, and costs less with Lean Stream', () => {
     const a = flurryKit({ 'quick-flurry': 2, 'lean-stream': 2 }).slots[1]!
     expect(a.channel).toBeCloseTo(0.25 / 1.16)
-    expect(a.cost).toBeCloseTo(80)
+    expect(a.cost).toBeCloseTo(240)
   })
 
   it('grows with every fireball with Rising Inferno, and loses it all when you stop', () => {
@@ -1532,23 +1574,27 @@ describe('Ember Flurry, a channel', () => {
     start(arena)
     run(arena, 1.95)
     expect(buffOn(arena, 'rising-inferno')?.stacks).toBe(8)
-    expect(arena.current(1)!.effects[0].amount).toBeCloseTo(120 * 1.16)
+    expect(arena.current(1)!.effects[0].amount).toBeCloseTo(200 * 1.24)
     start(arena)
     expect(buffOn(arena, 'rising-inferno')).toBeUndefined()
   })
 
-  it('regenerates more while you channel with Fuel Line, and only then', () => {
-    const arena = ready(flurryKit({ 'fuel-line': 2 }))
+  it('leaves a burn of its own behind every fireball with Smouldering Wake', () => {
+    const arena = ready(flurryKit({ 'smouldering-wake': 2 }))
     start(arena)
-    expect(buffOn(arena, 'fuel-line')?.stats.resourceRegenPct).toBe(1)
-    start(arena)
-    expect(buffOn(arena, 'fuel-line')).toBeUndefined()
+    run(arena, 1.95)
+    // Eight fireballs, eight burns of 30 a second on their own timers: by the 1 sec tick, five are burning.
+    expect(damageOf(arena, 'Smouldering Wake')?.damage).toBeGreaterThanOrEqual(5 * 30)
   })
 
   it('calls down fire meteors now and then with Meteor Fall', () => {
     const arena = ready(flurryKit({ 'meteor-fall': 1 }))
     start(arena)
-    run(arena, 9.9)
+    // Kept topped up: a full bar lasts only about 4 sec.
+    for (let s = 0; s < 10; s++) {
+      run(arena, 0.99)
+      arena.resource = 1000
+    }
     // 5% of about 40 fireballs: the deck gives two.
     expect(damageOf(arena, 'Fire Meteor')?.hits).toBeGreaterThanOrEqual(2)
   })
@@ -1569,13 +1615,13 @@ describe('Rain of Fire, a channel that pays with every fall', () => {
     arena.step(DT)
   }
 
-  it('falls on every enemy in its area once a second, 60 mana a fall', () => {
+  it('falls on every enemy in its area once a second, 200 mana a fall', () => {
     const arena = ready(rainKit())
     start(arena)
     run(arena, 2.95)
     // The big dummy and the four small ones, three falls.
-    expect(damageOf(arena, 'Rain of Fire')).toMatchObject({ hits: 15, damage: 15 * 200 })
-    expect(arena.meter.resourceSpent.get('Rain of Fire')).toBe(180)
+    expect(damageOf(arena, 'Rain of Fire')).toMatchObject({ hits: 15, damage: 15 * 300 })
+    expect(arena.meter.resourceSpent.get('Rain of Fire')).toBe(600)
   })
 
   it('falls and pays every 0.8 sec with Quickfall, over a wider area with Wide Storm', () => {
@@ -1586,7 +1632,7 @@ describe('Rain of Fire, a channel that pays with every fall', () => {
     start(arena)
     run(arena, 3.15)
     // Falls at 0, 0.8, 1.6, 2.4: four paid.
-    expect(arena.meter.resourceSpent.get('Rain of Fire')).toBe(240)
+    expect(arena.meter.resourceSpent.get('Rain of Fire')).toBe(800)
   })
 
   it('keeps falling 3 sec after you stop with Lingering Blaze, for free, then waits out a 3 sec cooldown', () => {
@@ -1616,13 +1662,14 @@ describe('Rain of Fire, a channel that pays with every fall', () => {
     expect(arena.notice?.text).toBe("Rain of Fire isn't ready yet")
   })
 
-  it('brings down a great fireball every fifth fall with Inferno Crown, and mana back per enemy with Ash Cloud', () => {
-    const arena = ready(rainKit({ 'inferno-crown': 1, 'ash-cloud': 2 }))
+  it('brings down a great fireball every fifth fall with Inferno Crown', () => {
+    const arena = ready(rainKit({ 'inferno-crown': 1 }))
     start(arena)
-    run(arena, 4.95)
-    expect(damageOf(arena, 'Inferno Crown')).toMatchObject({ hits: 5, damage: 5 * 600 })
-    // 0.4% of 1,000 for each enemy each fall hit: 25 hits.
-    expect(arena.meter.resourceGained.get('Ash Cloud')).toBeCloseTo(25 * 4 + 5 * 4)
+    for (let s = 0; s < 5; s++) {
+      run(arena, 0.99)
+      arena.resource = 1000
+    }
+    expect(damageOf(arena, 'Inferno Crown')).toMatchObject({ hits: 5, damage: 5 * 900 })
   })
 })
 
@@ -1632,7 +1679,7 @@ describe('what a channel aims at', () => {
   const ROOM = {
     ...DUMMIES,
     extraEnemies: [
-      { name: 'Left', pos: { x: 15, y: 20 }, maxHp: 3000 },
+      { name: 'Left', pos: { x: 15, y: 20 }, maxHp: 1600 },
       { name: 'Right', pos: { x: 45, y: 20 }, maxHp: 1e9 },
     ],
   }
@@ -1655,11 +1702,11 @@ describe('what a channel aims at', () => {
     const arena = ready('ember-flurry')
     arena.press(1)
     arena.step(DT, aimAt(LEFT))
-    runAimed(arena, 2, RIGHT)
-    expect(enemy(arena, 'Left').hp).toBeLessThan(3000)
+    runAimed(arena, 1, RIGHT)
+    expect(enemy(arena, 'Left').hp).toBeLessThan(1600)
     expect(enemy(arena, 'Right').hp).toBe(enemy(arena, 'Right').maxHp)
-    // 120 every 0.25 sec kills the left one in about 6 sec; then the one nearest the crosshair.
-    runAimed(arena, 6, RIGHT)
+    // 200 every 0.25 sec kills the left one in 2 sec; then the one nearest the crosshair.
+    runAimed(arena, 2, RIGHT)
     // A dead add leaves the fight.
     expect(arena.enemies.some((e) => e.name === 'Left')).toBe(false)
     expect(enemy(arena, 'Right').hp).toBeLessThan(enemy(arena, 'Right').maxHp)
@@ -1671,7 +1718,7 @@ describe('what a channel aims at', () => {
     arena.step(DT, aimAt(LEFT))
     runAimed(arena, 1.5, LEFT)
     const hpThere = enemy(arena, 'Left').hp
-    expect(hpThere).toBeLessThan(3000)
+    expect(hpThere).toBeLessThan(1600)
     // The left one steps out of the fire; the rain keeps falling where it was.
     enemy(arena, 'Left').pos = { x: 25, y: 30 }
     runAimed(arena, 2, { x: 25, y: 30 })

@@ -1,13 +1,16 @@
 import { counted, int, pct, sec, yd } from '../../game/format.ts'
 import type { TreeDef } from '../../talents/types.ts'
-import { buff, more, moreByStat, plus, proc, refund, talent } from '../authoring.ts'
+import { apply, buff, dot, more, moreByStat, plus, proc, talent } from '../authoring.ts'
 
-// Inferno Orb (Jules, 29 Nov 2026): the Fire Staff's big hit, a 4 sec cast. Built in, Overheat: every 10
-// critical strikes of your direct damage give a stack that makes your next Inferno Orb instant, up to 2.
+// Inferno Orb (Jules, 29 Nov 2026): the Fire Staff's big hit, a 4 sec cast. Built in, Overheat: every 8 (10
+// at first) critical strikes of your direct damage give a stack that makes your next Inferno Orb instant, up to 2.
 // Its tree: crit damage, a cheaper cast, a longer cast for more damage, fewer crits per stack, more
 // stacks, and two apex talents: haste after a full cast (Pyre Rush), or always a crit with your crit
 // chance turned into damage (Certain Ruin). It throws fire from a staff, so it needs one; its talents
-// aim only at itself, and give mana back as a share of its cost.
+// aim only at itself. No talent of a spell gives resource back (Jules): only the weapon's own tree may.
+
+/** Afterburn's burn lasts this long, a tick a second. */
+const AFTERBURN = 6
 
 /** Its cast before talents, which Slow Burn's damage is in proportion to. */
 const CAST = 4
@@ -31,14 +34,14 @@ export const infernoOrb: TreeDef = {
     castTime: '4 sec cast',
     range: '40 range',
     description:
-      'Hurl a huge ball of fire at the enemy nearest your crosshair. Every 10 critical strikes of your direct damage make the next one instant (Overheat, up to 2).',
+      'Hurl a huge ball of fire at the enemy nearest your crosshair. Every 8 critical strikes of your direct damage make the next one instant (Overheat, up to 2).',
   },
   spec: {
     tags: ['ranged'],
     cost: 3,
     castTime: CAST,
     range: 40,
-    critCharge: { name: 'Overheat', crits: 10, max: 2 },
+    critCharge: { name: 'Overheat', crits: 8, max: 2 },
     effects: [{ type: 'damage', amount: 1800 }],
     text: (a) => {
       const e = a.effects[0]
@@ -85,14 +88,18 @@ export const infernoOrb: TreeDef = {
 
     // Row 2
     talent({
-      id: 'fuel-the-pyre',
-      name: 'Fuel the Pyre',
+      id: 'afterburn',
+      name: 'Afterburn',
       row: 1,
       col: 0,
       requires: 'white-heat',
-      per: [25, 50],
-      text: 'When Inferno Orb critically strikes, it gives back {}% of its cost.',
-      does: (v) => [proc('crit', 'inferno-orb', [refund(v)])],
+      per: [15, 30],
+      text: `Inferno Orb's target burns for {}% of the hit over ${AFTERBURN} sec.`,
+      does: (v) => [
+        proc('hit', { all: ['inferno-orb', 'direct-damage'] }, [
+          apply(dot(0, AFTERBURN, 1, 'event', { name: 'Afterburn', fixedDuration: true }), { pct: v / AFTERBURN, of: 'amount' }),
+        ]),
+      ],
     }),
     talent({
       id: 'quick-ignition',
@@ -100,7 +107,7 @@ export const infernoOrb: TreeDef = {
       row: 1,
       col: 1,
       per: [2, 4],
-      text: 'Overheat needs {} fewer critical strikes for each stack.',
+      text: 'Overheat needs {} fewer critical strikes for each stack (8: 6 or 4).',
       does: (v) => [plus('chargeCrits', 'inferno-orb', -v)],
     }),
     talent({
@@ -131,7 +138,7 @@ export const infernoOrb: TreeDef = {
       name: 'Certain Ruin',
       row: 3,
       col: 0,
-      requires: 'fuel-the-pyre',
+      requires: 'afterburn',
       text:
         'Inferno Orb always critically strikes. Your critical chance raises its damage by as much instead ' +
         '(25% critical chance: 25% more damage).',

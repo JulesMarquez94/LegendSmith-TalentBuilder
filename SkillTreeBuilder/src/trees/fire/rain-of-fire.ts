@@ -1,10 +1,12 @@
 import { counted, int, sec, yd } from '../../game/format.ts'
 import type { TreeDef } from '../../talents/types.ts'
-import { apply, damage, more, plus, proc, restoreShare, talent } from '../authoring.ts'
+import { apply, damage, more, plus, proc, talent } from '../authoring.ts'
 
 // Rain of Fire (Jules, 29 Nov 2026): the Fire Staff's area channel. Fire falls on every enemy in an area
 // around the enemy nearest your crosshair once a second, and each fall takes its mana: the channel pays
-// with every tick, so a faster rain spends faster. Like every channel it has no set length. Its area is a
+// with every tick, so a faster rain spends faster. Like every channel it has no set length; at 2 points a
+// fall a full bar lasts about 6 sec (Jules: channels must consume). No talent of a spell gives resource
+// back. Its area is a
 // quarter smaller than the game's first version (10.4): Wide Storm gives it back. Jules's talents: area
 // damage, a cheaper channel, faster falls, a wider area, and the apex Lingering Blaze. The rest is
 // Claude's fill. It falls from a staff's call, so it needs one; its talents aim at itself or area damage.
@@ -21,7 +23,7 @@ const LINGER = 3
 /** Inferno Crown: every this many falls, a great fireball worth this many falls. */
 const CROWN = { every: 5, falls: 3 }
 
-const FALL = 200
+const FALL = 300
 
 export const rainOfFire: TreeDef = {
   id: 'rain-of-fire',
@@ -42,8 +44,8 @@ export const rainOfFire: TreeDef = {
   },
   spec: {
     tags: ['ranged'],
-    // 60 mana with every fall.
-    cost: 0.6,
+    // 2 points (200 mana) with every fall.
+    cost: 2,
     channel: 1,
     channelPay: 'tick',
     range: 40,
@@ -101,14 +103,14 @@ export const rainOfFire: TreeDef = {
       does: (v) => [plus('critChance', 'rain-of-fire', v)],
     }),
     talent({
-      id: 'ash-cloud',
-      name: 'Ash Cloud',
+      id: 'searing-finish',
+      name: 'Searing Finish',
       row: 1,
       col: 1,
       requires: 'lean-clouds',
-      per: [0.2, 0.4],
-      text: 'Each enemy Rain of Fire hits gives back {}% of your maximum @resource.',
-      does: (v) => [proc('hit', 'rain-of-fire', [restoreShare(v)])],
+      per: [10, 20],
+      text: 'Rain of Fire deals {}% more damage to enemies below 50% health.',
+      does: (v) => [more('amount', 'rain-of-fire', v, { targetBelow: 50 })],
     }),
     talent({
       id: 'wide-storm',
