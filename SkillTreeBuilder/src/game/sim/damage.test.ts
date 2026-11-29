@@ -230,7 +230,7 @@ describe("the summoning book's tree", () => {
   it('makes imps last longer and Summon Imp cast faster', () => {
     const kit = tomeKit({ 'lasting-pact': 2, 'quick-summons': 2, 'infernal-haste': 2 })
     expect(kit.slots[0]!.minion!.duration).toBe(24)
-    expect(kit.slots[0]!.castTime).toBeCloseTo(1.5 / 1.06)
+    expect(kit.slots[0]!.castTime).toBeCloseTo(1.8 / 1.06)
     expect(kit.character.stats.haste).toBe(6)
   })
 
@@ -265,7 +265,7 @@ describe("the summoning book's tree", () => {
 
   it('spares sacrificed imps with Stubborn Imps', () => {
     const base = tomeKit({ 'stubborn-imps': 2 }, ['festering-rot', null, null, null, null, null])
-    expect(base.character.stats.spareChance).toBe(10)
+    expect(base.character.stats.spareChance).toBe(4)
     const kit: Kit = { ...base, character: { ...base.character, stats: { ...base.character.stats, spareChance: 100 } } }
     const arena = ready(kit, 3)
     cast(arena, 1)
@@ -285,10 +285,12 @@ describe("the summoning book's tree", () => {
     for (const b of arena.buffs.filter((x) => ends.has(x.id))) expect(b.endsAt).toBe(ends.get(b.id))
   })
 
-  it('summons 2 imps on every third Summon Imp with Twin Summons', () => {
+  it('summons 2 imps on every sixth Summon Imp with Twin Summons', () => {
     const arena = ready(tomeKit({ 'twin-summons': 1 }))
-    for (let i = 0; i < 3; i++) cast(arena, 0)
-    expect(arena.imps).toHaveLength(4)
+    for (let i = 0; i < 5; i++) cast(arena, 0)
+    expect(arena.imps).toHaveLength(5)
+    cast(arena, 0)
+    expect(arena.imps).toHaveLength(7)
   })
 })
 
@@ -573,7 +575,7 @@ describe('the bow', () => {
     expect(kit.slots[1]!.text).toContain('Costs 50 focus')
     // Talents in the bow's own tree add plain focus on top.
     const fletched = kitFor(bow, [null, null, null, null, null, null], { 'ashwood-longbow': { fletching: 2 } })
-    expect(fletched.slots[0]!.effects.find((e) => e.type === 'restore')?.restore).toBe(14)
+    expect(fletched.slots[0]!.effects.find((e) => e.type === 'restore')?.restore).toBe(12)
   })
 })
 
@@ -603,15 +605,15 @@ describe("the bow's tree", () => {
     const arrow = kit.slots[0]!
     expect(arrow.castTime).toBe(2)
     expect(arrow.effects[0].amount).toBeCloseTo((330 * 2) / 1.5)
-    // Fletching's 4 more focus grows in proportion too: (10 + 4) × 2 / 1.5.
-    expect(restoreOf(kit)).toBeCloseTo((14 * 2) / 1.5)
+    // Fletching's 2 more focus grows in proportion too: (10 + 2) × 2 / 1.5.
+    expect(restoreOf(kit)).toBeCloseTo((12 * 2) / 1.5)
   })
 
   it('casts faster with Rapid Fire after each hit, until you use another ability', () => {
     const arena = ready(bowKit({ 'steady-aim': 2, 'rapid-fire': 2 }, ['multi-shot', null, null, null, null, null]))
     expect(arena.current(0)!.castTime).toBe(2)
     cast(arena, 0)
-    expect(arena.current(0)!.castTime).toBe(1.5)
+    expect(arena.current(0)!.castTime).toBeCloseTo(1.8)
     arena.resource = 20
     cast(arena, 1)
     expect(damageOf(arena, 'Multi-Shot')).toBeDefined()
@@ -624,7 +626,7 @@ describe("the bow's tree", () => {
     run(arena, 4.9)
     expect(arena.resource).toBe(0)
     run(arena, 5.2)
-    expect(gained(arena, 'Focused Mind')).toBe(8)
+    expect(gained(arena, 'Focused Mind')).toBe(4)
   })
 
   it('gives focus on every critical hit with Piercing Shot', () => {
@@ -635,9 +637,9 @@ describe("the bow's tree", () => {
     expect(gained(arena, 'Piercing Shot')).toBe(2)
   })
 
-  it("gives each arrow's focus back over Barbed Arrows' 5 sec bleed, a whole point at a time", () => {
-    // Fletching makes it 12 focus an arrow: 2.4 a second, so 2, 2, 3, 2, 3 with the fractions carried.
-    const arena = ready(bowKit({ 'barbed-arrows': 1, fletching: 1 }))
+  it("gives a quarter of each arrow's focus back over Barbed Arrows' 5 sec bleed, a whole point at a time", () => {
+    // Fletching makes it 12 focus an arrow, so 3 more: 0.6 a second, 0, 1, 0, 1, 1 with the fractions carried.
+    const arena = ready(bowKit({ 'barbed-arrows': 1, fletching: 2 }))
     cast(arena, 0)
     expect(gained(arena, 'Swift Arrow')).toBe(12)
     // Ticks land a whole second apart, so count each second's gain from half a second in.
@@ -648,7 +650,7 @@ describe("the bow's tree", () => {
       run(arena, 1)
       ticks.push(gained(arena, 'Barbed Arrows') - before)
     }
-    expect(ticks).toEqual([2, 2, 3, 2, 3, 0])
+    expect(ticks).toEqual([0, 1, 0, 1, 1, 0])
     expect(arena.enemies[0].dots).toHaveLength(0)
   })
 
@@ -665,19 +667,19 @@ describe("the bow's tree", () => {
     // Still one bleed, ending 5 sec later than it would have.
     expect(target.dots).toHaveLength(1)
     expect(target.dots[0].endsAt).toBeCloseTo(firstEnd + 5)
-    // It pays 2 focus a second, not 4, until both arrows are paid back.
+    // It pays half a focus a second, not one, until both arrows are paid back (a quarter of 20).
     run(arena, 3.1)
-    expect(gained(arena, 'Barbed Arrows')).toBe(8)
+    expect(gained(arena, 'Barbed Arrows')).toBeLessThanOrEqual(2)
     run(arena, 7)
     expect(gained(arena, 'Swift Arrow')).toBe(20)
-    expect(gained(arena, 'Barbed Arrows')).toBe(20)
+    expect(gained(arena, 'Barbed Arrows')).toBe(5)
     expect(target.dots).toHaveLength(0)
   })
 
   it('makes abilities cost and deal 50% more with Overdraw, and adds echo with Double Nock', () => {
     const kit = bowKit({ overdraw: 1, 'double-nock': 2 }, ['harvest', null, null, null, null, null])
     expect(kit.slots[1]!.cost).toBe(75)
-    expect(kit.character.stats.echo).toBe(10)
+    expect(kit.character.stats.echo).toBe(6)
   })
 })
 
@@ -1379,10 +1381,10 @@ describe('the Fire Staff', () => {
   })
 })
 
-describe('Pyroblast', () => {
+describe('Inferno Orb', () => {
   const staff = artifact('fire-staff')
-  const SLOTS = ['pyroblast', null, null, null, null, null]
-  const pyroKit = (ranks: Record<string, number> = {}) => kitFor(staff, SLOTS, { pyroblast: ranks })
+  const SLOTS = ['inferno-orb', null, null, null, null, null]
+  const pyroKit = (ranks: Record<string, number> = {}) => kitFor(staff, SLOTS, { 'inferno-orb': ranks })
   /** Every hit a crit, buffs or not: 100% critical chance on the sheet as well as on the slots. */
   const sureCrits = (kit: Kit): Kit => ({
     ...kit,
@@ -1395,21 +1397,21 @@ describe('Pyroblast', () => {
     arena.resource = 1000
     return arena
   }
-  const overheat = (arena: Arena) => arena.buffs.find((b) => b.id === 'pyroblast:charge')?.stacks ?? 0
+  const overheat = (arena: Arena) => arena.buffs.find((b) => b.id === 'inferno-orb:charge')?.stacks ?? 0
 
   it('is a 4 sec cast for 300 mana on the Fire Staff that hits for 1,800', () => {
     const arena = ready(noCrits(pyroKit()))
     expect(arena.current(1)!.castTime).toBe(4)
     expect(arena.current(1)!.cost).toBe(300)
     cast(arena, 1)
-    expect(damageOf(arena, 'Pyroblast')).toMatchObject({ hits: 1, damage: 1800 })
+    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 1, damage: 1800 })
   })
 
   it('becomes instant for a stack of Overheat every 10 direct-damage crits, up to 2, one used per cast', () => {
     const arena = ready(sureCrits(pyroKit()))
     for (let i = 0; i < 9; i++) cast(arena, 0)
     expect(overheat(arena)).toBe(0)
-    expect(arena.chargeProgress('pyroblast')).toBe(9)
+    expect(arena.chargeProgress('inferno-orb')).toBe(9)
     cast(arena, 0)
     expect(overheat(arena)).toBe(1)
     expect(arena.current(1)!.castTime).toBe(0)
@@ -1419,7 +1421,7 @@ describe('Pyroblast', () => {
     arena.press(1)
     arena.step(DT)
     expect(arena.cast).toBeNull()
-    expect(damageOf(arena, 'Pyroblast')?.hits).toBe(1)
+    expect(damageOf(arena, 'Inferno Orb')?.hits).toBe(1)
     expect(overheat(arena)).toBe(1)
   })
 
@@ -1445,7 +1447,7 @@ describe('Pyroblast', () => {
     expect(overheat(crits)).toBe(1)
     crits.press(1)
     crits.step(DT)
-    expect(damageOf(crits, 'Pyroblast')?.hits).toBe(1)
+    expect(damageOf(crits, 'Inferno Orb')?.hits).toBe(1)
     expect(crits.buffs.some((b) => b.id === 'pyre-rush')).toBe(false)
   })
 

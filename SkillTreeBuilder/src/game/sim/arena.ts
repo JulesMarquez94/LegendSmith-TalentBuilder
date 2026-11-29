@@ -1431,7 +1431,7 @@ export class Arena {
   }
 
   /**
-   * Crit charges (Pyroblast's Overheat): every so many crits of your direct damage give a charge that
+   * Crit charges (Inferno Orb's Overheat): every so many crits of your direct damage give a charge that
    * makes the ability's next cast instant, up to its most. Counted per ability, from any ability's crits.
    */
   private chargeOnCrit() {

@@ -107,6 +107,34 @@ export function pacing(artifact: ArtifactDef, ranks: Ranks, options: PacingOptio
   return { opener, steady: done > 0 ? seconds / done : Infinity }
 }
 
+/**
+ * The spell a weapon's pacing spends on, in points: 3 (Aimed Shot's size) for most. A healer's heals
+ * cost more of a bigger pool: Mend's 130 mana on the Lifewarden Staff, 100 light on the Tome of Dawn.
+ */
+export const PACING_COST: Readonly<Record<string, number>> = { 'lifewarden-staff': 130, 'tome-of-dawn': 100 }
+
+export const pacingCost = (artifact: ArtifactDef) => PACING_COST[artifact.id] ?? 3
+
+/**
+ * The fastest build in a weapon's own tree with `points` to spend: every full build is screened on a
+ * short, coarse fight, then the quickest few are measured like the base, and the best of those wins.
+ * Steady and opener are searched apart (the quickest opener can be another build).
+ */
+export function fastestBuilds(artifact: ArtifactDef, points = 10, finalists = 6) {
+  const cost = pacingCost(artifact)
+  const screened = fullBuilds(artifact.tree!, points).map((ranks) => ({
+    ranks,
+    p: pacing(artifact, ranks, { cost, seconds: 60, dt: 0.1 }),
+  }))
+  const best = (key: keyof Pacing) =>
+    [...screened]
+      .sort((a, b) => a.p[key] - b.p[key])
+      .slice(0, finalists)
+      .map(({ ranks }) => ({ ranks, p: pacing(artifact, ranks, { cost }) }))
+      .sort((a, b) => a.p[key] - b.p[key])[0]
+  return { base: pacing(artifact, {}, { cost }), steady: best('steady'), opener: best('opener'), builds: screened.length }
+}
+
 /** Every way to spend up to `points` in a tree (each a full build: nothing left that could still be learned). */
 export function fullBuilds(tree: TreeDef, points: number): Ranks[] {
   const seen = new Set<string>()

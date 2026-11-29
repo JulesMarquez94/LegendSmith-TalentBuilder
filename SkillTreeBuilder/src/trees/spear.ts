@@ -99,7 +99,7 @@ const tree: TreeDef = {
       name: 'Flowing Strikes',
       row: 1,
       col: 3,
-      per: [2, 4],
+      per: [1, 2],
       text: 'Each enemy Sweep hits gives you {} vigor.',
       does: (v) => [proc('hit', 'sweep', [restore(v)])],
     }),

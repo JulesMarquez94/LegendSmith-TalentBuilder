@@ -115,7 +115,7 @@ export type AbilityKey =
   | 'autocast'
   /** Above 0, an ability that's `notWhileCasting` can be used mid-cast after all (Teleport's Spellstride). */
   | 'whileCasting'
-  /** Crit charges: how many crits of your direct damage give one (Pyroblast's Overheat: 10). */
+  /** Crit charges: how many crits of your direct damage give one (Inferno Orb's Overheat: 10). */
   | 'chargeCrits'
   /** Crit charges: how many it holds at once (Overheat: 2). */
   | 'chargeMax'
@@ -581,7 +581,7 @@ export interface AbilitySpec {
   passive?: { on: EventKind; match: Match }
   /**
    * Crit charges, built in: every `crits` critical strikes of your direct damage (any ability's) give a
-   * charge, up to `max`, and each makes your next cast of this ability instant (Pyroblast's Overheat).
+   * charge, up to `max`, and each makes your next cast of this ability instant (Inferno Orb's Overheat).
    * Talents change them with `chargeCrits` and `chargeMax`.
    */
   critCharge?: { name: string; crits: number; max: number }

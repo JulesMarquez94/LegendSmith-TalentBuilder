@@ -121,20 +121,31 @@ starts empty at level 60 with no gear, uses its main attack, and casts a do-noth
 whenever it can afford it (healers: one of 130 mana on the staff, 100 light on the Tome of Dawn).
 **Steady** is the seconds per spell once the fight is going; **opener** the seconds from the first
 cast to the first spell. `fullBuilds` lists every way to spend 10 points in a tree, and
-`pacing.test.ts` holds the Fire Staff to both rules. The other weapons, measured on 29 Nov (not yet
-changed: Jules decides):
+`pacing.test.ts` holds every weapon to the 50% cap (`fastestBuilds`: every full build screened on a
+short fight, the quickest measured like the base), and the Fire Staff to its 7 sec too. On 29 Nov five
+weapons broke the cap (Bow 109%, Greatsword 96%, Book 86%, Spear 63%, Lifewarden Staff 61%) and Jules
+had them brought under it: their generation talents were trimmed (below). Where they stand now:
 
-| Weapon | Steady, untalented | Best build | Faster by | Within 50%? |
-| --- | --- | --- | --- | --- |
-| Fire Staff | 7.2 sec | 5.0 sec | 46% | yes |
-| Tome of Summoning | 7.1 sec | 3.8 sec | 86% | no |
-| Ashwood Longbow | 5.6 sec | 2.7 sec | 109% | no |
-| Twin Daggers | 4.1 sec | 3.3 sec | 25% | yes |
-| Spear | 3.0 sec | 1.8 sec | 63% | no |
-| Lifewarden Staff (130 mana) | 6.8 sec | 4.2 sec | 61% | no |
-| Tome of Dawn (100 light) | 6.6 sec | 4.7 sec | 40% | yes |
-| Sword & Shield (hit by a boss) | 2.8 sec | 2.0 sec | 39% | yes |
-| Greatsword (hit by a boss) | 5.1 sec | 2.6 sec | 96% | no |
+| Weapon | Steady, untalented | Best build | Faster by |
+| --- | --- | --- | --- |
+| Fire Staff | 7.2 sec | 5.0 sec | 46% |
+| Tome of Summoning | 7.1 sec | 4.9 sec | 45% |
+| Ashwood Longbow | 5.6 sec | 3.9 sec | 43% |
+| Twin Daggers | 4.1 sec | 3.3 sec | 25% |
+| Spear | 3.0 sec | 2.1 sec | 44% |
+| Lifewarden Staff (130 mana) | 6.8 sec | 4.9 sec | 39% |
+| Tome of Dawn (100 light) | 6.6 sec | 4.7 sec | 40% |
+| Sword & Shield (hit by a boss) | 2.8 sec | 2.0 sec | 39% |
+| Greatsword (hit by a boss) | 5.1 sec | 3.5 sec | 44% |
+
+The trims (29 Nov): Bow — Fletching 2/4 → 1/2 focus, Focused Mind 2/4 → 1/2, Double Nock 5/10 →
+3/6% echo, Rapid Fire 0.25/0.5 → 0.1/0.2 sec, Barbed Arrows gives back a quarter of the arrow's focus
+(was all of it). Book — Quick Summons 0.25/0.5 → 0.1/0.2 sec, Stubborn Imps 5/10 → 2/4%, Twin Summons
+every sixth Summon Imp (was every third). Greatsword — Building Momentum and Gathering Storm 2/4 →
+1/2, Turn Aside 5/10 → 1/2, En Garde 10/20 → 3/6% parry, Blade Dance 3/6/9 → 2/4/6% parry. Spear —
+Flowing Strikes 2/4 → 1/2 vigor per enemy. Lifewarden Staff — Attunement 4/8 → 2/4, Meditation 2/4 →
+1/2, Afterglow 10/20 → 5/10. The untalented pace was left alone: the Daggers, Spear and Sword & Shield
+are still well under 6 sec.
 
 The tanks are measured against the dungeon boss swinging at them (it can't die, nobody else does
 anything), since their resource comes from being hit. The Lifewarden Staff's best opener is 3 times
@@ -148,15 +159,15 @@ between heals. Its tree is all about mana:
 
 | Row | Talent | Ranks | What it does |
 | --- | --- | --- | --- |
-| 1 | Attunement | 2 | Radiant Bolt restores 4/8 more mana |
-| 1 | Meditation | 2 | 2/4 more mana per sec |
+| 1 | Attunement | 2 | Radiant Bolt restores 2/4 more mana |
+| 1 | Meditation | 2 | 1/2 more mana per sec |
 | 1 | Deep Reserves | 3 | 100/200/300 more maximum mana |
 | 2 | Clear Sight | 2 | +3/6% critical chance |
 | 2 | Reservoir (needs Meditation) | 2 | 5/10% of the mana you spend is stored; your next Radiant Bolt hit gives it all back, up to 30% of your maximum |
 | 2 | Quickened Light | 2 | +3/6% haste |
 | 3 | Radiance (needs Clear Sight) | 2 | Radiant Bolt crits restore 10/20 more mana |
 | 3 | Lightspeed (needs Quickened Light) | 1 | Radiant Bolt becomes instant, with 3 charges, each back after 3 sec |
-| 4 | Afterglow (needs Lightspeed) | 2 | Your instant Radiant Bolt restores 10/20 more mana |
+| 4 | Afterglow (needs Lightspeed) | 2 | Your instant Radiant Bolt restores 5/10 more mana |
 
 A talent can now give a cooldown to an ability that has none (Lightspeed's charges), and the
 Reservoir stat (`spentToResource`) stores a share of what you spend rather than of your overhealing.
@@ -280,14 +291,14 @@ The book's own tree:
 | --- | --- | --- | --- |
 | 1 | Lasting Pact | 2 | Imps stay 5/10 sec longer |
 | 1 | Infernal Haste | 2 | +3/6% haste |
-| 1 | Quick Summons | 2 | Summon Imp casts 0.25/0.5 sec faster |
+| 1 | Quick Summons | 2 | Summon Imp casts 0.1/0.2 sec faster |
 | 2 | Bloodbound (needs Lasting Pact) | 2 | Your damage has a 2/4% chance to add 1 sec to every imp |
 | 2 | Frenzied Imps | 2 | Your minions attack 10/20% faster |
 | 2 | Quick Invocation (needs Quick Summons) | 2 | Every second you move gives a stack: your next summon spell casts 4/8% faster per stack, instantly at 100% |
 | 3 | Spawning (needs Frenzied Imps) | 2 | Imp attacks have a 2/4% chance to summon another imp, at most once every 15 sec |
-| 3 | Stubborn Imps | 2 | Each sacrificed imp has a 5/10% chance to survive, and isn't spent |
+| 3 | Stubborn Imps | 2 | Each sacrificed imp has a 2/4% chance to survive, and isn't spent |
 | 4 | Dark Bargain (needs Stubborn Imps) | 1 | Every sacrificed imp gives, at random, +1% haste, +1% crit, +2% echo or +0.5% minion power for 10 sec; it stacks, but new stacks don't refresh it |
-| 4 | Twin Summons (needs Quick Invocation) | 1 | Every third Summon Imp summons 2 imps |
+| 4 | Twin Summons (needs Quick Invocation) | 1 | Every sixth Summon Imp summons 2 imps |
 
 The new mechanics behind it:
 - `sacrifice` and `moving` events: one per sacrificed imp, and one per second spent moving.
@@ -330,22 +341,22 @@ taken, by you or the bots, keeps you in it for 5 sec), an `engage` event when a 
 Embers), and `startCount` on a proc that counts with `every`, so Flame Cadence's buff comes with the
 2nd Fireball and lands on the 3rd, 6th, 9th.
 
-**Pyroblast** (Jules's design, made for the Fire Staff; it needs a staff) is the big hit: a 4 sec cast
+**Inferno Orb** (Jules's design, made for the Fire Staff; it needs a staff) is the big hit: a 4 sec cast
 for 300 mana (3 points) that hits for 1,800. Built in, **Overheat**: every 10 critical strikes of your
-direct damage, from any ability, give a stack (up to 2) that makes your next Pyroblast instant; each
+direct damage, from any ability, give a stack (up to 2) that makes your next Inferno Orb instant; each
 instant cast uses one stack. Its tree:
 
 | Row | Talent | Ranks | What it does |
 | --- | --- | --- | --- |
-| 1 | White Heat | 3 | Pyroblast's crits deal 15/30/45% more damage |
-| 1 | Lean Burn | 2 | Pyroblast costs 15/30% less |
-| 1 | Slow Burn | 2 | Pyroblast takes 0.5/1 sec longer to cast and deals 15/30% more damage |
-| 2 | Fuel the Pyre (needs White Heat) | 2 | A Pyroblast crit gives back 25/50% of its cost |
+| 1 | White Heat | 3 | Inferno Orb's crits deal 15/30/45% more damage |
+| 1 | Lean Burn | 2 | Inferno Orb costs 15/30% less |
+| 1 | Slow Burn | 2 | Inferno Orb takes 0.5/1 sec longer to cast and deals 15/30% more damage |
+| 2 | Fuel the Pyre (needs White Heat) | 2 | A Inferno Orb crit gives back 25/50% of its cost |
 | 2 | Quick Ignition | 2 | Overheat needs 2/4 fewer crits per stack (8 or 6) |
 | 2 | Searing Burst | 3 | 10/20/30% of each hit splashes onto every other enemy within 8 yd |
 | 3 | Deep Overheat (needs Quick Ignition) | 2 | Overheat holds 1/2 more stacks (3 or 4) |
-| 4 | Certain Ruin (needs Fuel the Pyre) | 1 | Apex: Pyroblast always crits, and your critical chance raises its damage by as much instead |
-| 4 | Pyre Rush (needs Slow Burn) | 1 | Apex: a Pyroblast cast in full (not made instant) gives you 40% haste for 8 sec |
+| 4 | Certain Ruin (needs Fuel the Pyre) | 1 | Apex: Inferno Orb always crits, and your critical chance raises its damage by as much instead |
+| 4 | Pyre Rush (needs Slow Burn) | 1 | Apex: a Inferno Orb cast in full (not made instant) gives you 40% haste for 8 sec |
 
 Fuel the Pyre and Searing Burst are Claude's fill; the rest is Jules's list. New in the sim for it:
 `critCharge` on an ability (crits counted per ability; talents change `chargeCrits` and `chargeMax`),
@@ -555,22 +566,23 @@ The bow's own tree:
 | Row | Talent | Ranks | What it does |
 | --- | --- | --- | --- |
 | 1 | Sharp Eye | 2 | +3/6% critical chance |
-| 1 | Fletching | 2 | Swift Arrow gives 2/4 more focus |
+| 1 | Fletching | 2 | Swift Arrow gives 1/2 more focus |
 | 1 | Deep Quiver | 2 | 20/40 more focus to hold |
 | 2 | Piercing Shot (needs Sharp Eye) | 2 | Every critical hit you deal, from any damage, gives 1/2 focus |
 | 2 | Steady Aim | 2 | Swift Arrow casts 0.25/0.5 sec slower, and deals and gives 16.67/33.33% more (in proportion to its 1.5 sec) |
-| 2 | Double Nock | 2 | +5/10% echo |
-| 3 | Rapid Fire (needs Steady Aim) | 2 | After Swift Arrow hits, it casts 0.25/0.5 sec faster until you use any other ability |
-| 3 | Focused Mind (needs Fletching) | 2 | 2/4 focus every 5 sec |
+| 2 | Double Nock | 2 | +3/6% echo |
+| 3 | Rapid Fire (needs Steady Aim) | 2 | After Swift Arrow hits, it casts 0.1/0.2 sec faster until you use any other ability |
+| 3 | Focused Mind (needs Fletching) | 2 | 1/2 focus every 5 sec |
 | 4 | Overdraw (needs Rapid Fire) | 1 | Abilities cost 50% more focus and deal 50% more damage |
-| 4 | Barbed Arrows (needs Focused Mind) | 1 | Swift Arrow leaves a 5 sec bleed (25 a sec) that gives the arrow's focus back over those 5 sec |
+| 4 | Barbed Arrows (needs Focused Mind) | 1 | Swift Arrow leaves a 5 sec bleed (25 a sec) that gives a quarter of the arrow's focus back over those 5 sec |
 
 Barbed Arrows' bleed lasts 5 sec, and Potency and duration talents don't lengthen it (`fixedDuration`).
 It never stacks: another arrow on a bleeding target adds 5 sec to the one bleed (`addsDuration`).
-Over its time it gives back exactly the focus its arrows gave, Fletching and Steady Aim included, through
-the `trickle` action: one tick a second in whole focus, with what doesn't divide carried to the next
-tick, so 12 focus comes as 2, 2, 3, 2, 3. A second arrow adds its focus and 5 more ticks to the same
-trickle (`extends`), so the bleed pays 2 focus a second for longer, not 4. Rapid
+Over its time it gives back a quarter of the focus its arrows gave (all of it before the 29 Nov pacing
+pass), Fletching and Steady Aim included, through the `trickle` action: one tick a second in whole
+focus, with what doesn't divide carried to the next tick, so 12 focus gives 3 more as 0, 1, 0, 1, 1. A
+second arrow adds its share and 5 more ticks to the same trickle (`extends`), so the bleed pays at the
+same rate for longer, not twice as fast. Rapid
 Fire's buff has no timer: a buff can set `lostUnless`, and using an ability that doesn't match it ends
 the buff.
 Focused Mind uses the `second` event, which fires once a second (a proc with `every: 5` goes off every
