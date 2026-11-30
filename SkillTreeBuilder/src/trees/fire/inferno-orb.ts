@@ -42,7 +42,7 @@ export const infernoOrb: TreeDef = {
     castTime: CAST,
     range: 40,
     critCharge: { name: 'Overheat', crits: 16, max: 1 },
-    effects: [{ type: 'damage', amount: 1800 }],
+    effects: [{ type: 'damage', amount: 1500 }],
     text: (a) => {
       const e = a.effects[0]
       const c = a.critCharge!

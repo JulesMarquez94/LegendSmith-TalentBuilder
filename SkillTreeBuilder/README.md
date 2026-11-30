@@ -342,8 +342,8 @@ Embers), and `startCount` on a proc that counts with `every`, so Flame Cadence's
 2nd Fireball and lands on the 3rd, 6th, 9th.
 
 **Inferno Orb** (Jules's design, made for the Fire Staff; it needs a staff) is the big hit: a 4 sec cast
-for 300 mana (3 points) that hits for 1,800. Built in, **Overheat**: every 16 critical strikes of your
-direct damage, from any ability, give a stack (up to 2) that makes your next Inferno Orb instant; each
+for 300 mana (3 points) that hits for 1,500. Built in, **Overheat**: every 16 critical strikes of your
+direct damage, from any ability, give a stack (1 held, more with Deep Overheat) that makes your next Inferno Orb instant; each
 instant cast uses one stack. Its tree:
 
 | Row | Talent | Ranks | What it does |
@@ -355,7 +355,7 @@ instant cast uses one stack. Its tree:
 | 2 | Quick Ignition | 2 | Overheat needs 1/2 fewer crits per stack (15 or 14) |
 | 2 | Searing Burst | 3 | 10/20/30% of each hit splashes onto every other enemy within 8 yd |
 | 3 | Deep Overheat (needs Quick Ignition) | 2 | Overheat holds 1/2 more stacks (2 or 3; 1 by default) |
-| 4 | Certain Ruin (needs Fuel the Pyre) | 1 | Apex: Inferno Orb always crits, and your critical chance raises its damage by as much instead |
+| 4 | Certain Ruin (needs Afterburn) | 1 | Apex: Inferno Orb always crits, and your critical chance raises its damage by as much instead |
 | 4 | Pyre Rush (needs Slow Burn) | 1 | Apex: a Inferno Orb cast in full (not made instant) gives you 40% haste for 8 sec |
 
 Afterburn and Searing Burst are Claude's fill (Afterburn replaced Fuel the Pyre, a refund: Jules, no talent of a spell gives
