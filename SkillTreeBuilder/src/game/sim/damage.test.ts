@@ -1580,12 +1580,14 @@ describe('Ember Flurry, a channel', () => {
     expect(buffOn(arena, 'rising-inferno')).toBeUndefined()
   })
 
-  it('leaves a burn of its own behind every fireball with Smouldering Wake', () => {
+  it('leaves a burn of its own behind a fireball with Smouldering Wake, at most once a second', () => {
     const arena = ready(flurryKit({ 'smouldering-wake': 2 }))
     start(arena)
-    run(arena, 1.95)
-    // Eight fireballs, eight burns of 30 a second on their own timers: by the 1 sec tick, five are burning.
-    expect(damageOf(arena, 'Smouldering Wake')?.damage).toBeGreaterThanOrEqual(5 * 30)
+    run(arena, 3.95)
+    // Sixteen fireballs but only four burns (at 0, 1, 2 and 3 sec; Jules, 30 Nov 2026: "cannot occur more than once every 1
+    // second"), 30 a second each on its own timer: 3 + 2 + 1 ticks have come by 3.95 sec.
+    expect(damageOf(arena, 'Ember Flurry')?.hits).toBe(16)
+    expect(damageOf(arena, 'Smouldering Wake')?.damage).toBe(6 * 30)
   })
 
   it('calls down fire meteors now and then with Meteor Fall', () => {

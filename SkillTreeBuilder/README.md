@@ -382,7 +382,7 @@ nobody (its lingering falls and talents' extra hits land there too). Its tree:
 | 2 | Hot Embers (needs Lean Stream) | 2 | Its fireballs have +4/8% critical chance |
 | 2 | Blazing Core (needs Searing Embers) | 2 | Its crits deal 20/40% more damage |
 | 2 | Scattering Sparks | 3 | 10/20/30% of each hit splashes onto every other enemy within 8 yd |
-| 3 | Smouldering Wake (needs Hot Embers) | 2 | Each fireball leaves a burn, 15/30 a sec for 4 sec, each on its own timer |
+| 3 | Smouldering Wake (needs Hot Embers) | 2 | A fireball leaves a burn, 15/30 a sec for 4 sec, each on its own timer; at most one burn a second (30 Nov) |
 | 4 | Rising Inferno (needs Blazing Core) | 1 | Apex: every fireball makes the next ones deal 3% more, up to 15 times (45%); lost when you stop |
 | 4 | Meteor Fall (needs Scattering Sparks) | 1 | Apex: each fireball has a 5% chance to call a fire meteor down: 600 to its target and every enemy within 4 yd |
 
