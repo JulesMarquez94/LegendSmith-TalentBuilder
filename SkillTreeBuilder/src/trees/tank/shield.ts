@@ -1,6 +1,5 @@
-import { counted, int, yd } from '../../game/format.ts'
-import type { ArtifactDef, TreeDef } from '../../talents/types.ts'
-import { apply, buff, damage, more, plus, proc, shield, stat, talent } from '../authoring.ts'
+import type { ArtifactDef,TreeDef } from '../../talents/types.ts'
+import { apply,buff,damage,more,plus,proc,shield,stat,talent } from '../authoring.ts'
 
 // FIRST VERSION, improvised until the real design arrives: the block tank. Fervor starts empty and
 // comes from Shield Bash (the main attack) and from the damage you take: 1 for each 1% of your health,
@@ -29,9 +28,9 @@ const tree: TreeDef = {
     range: 5,
     gcd: 1.5,
     effects: [damage(300), { type: 'restore', restore: 1 }],
-    text: (a) =>
-      `Bash the enemy nearest your crosshair within ${yd(a.range)} yd for ${int(a.effects[0].amount)} damage. ` +
-      `Gives ${counted(a.effects[1].restore, a.resource)}.`,
+    text:
+      'Bash the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. Gives ' +
+      '{counted(e1.restore)}.',
   },
 
   talents: [

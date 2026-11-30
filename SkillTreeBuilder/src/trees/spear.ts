@@ -1,6 +1,5 @@
-import { int, yd } from '../game/format.ts'
-import type { ArtifactDef, TreeDef } from '../talents/types.ts'
-import { apply, buff, damage, dot, more, plus, proc, restore, stat, talent } from './authoring.ts'
+import type { ArtifactDef,TreeDef } from '../talents/types.ts'
+import { apply,buff,damage,dot,more,plus,proc,restore,stat,talent } from './authoring.ts'
 
 // FIRST VERSION, improvised until the real design arrives: melee damage with reach. The main attack
 // alternates a thrust that hits one enemy from 8 yd and a sweep that hits everything near it (the
@@ -35,14 +34,10 @@ const tree: TreeDef = {
       damage(320, 'target', { name: 'Thrust', tags: ['thrust'] }),
       damage(160, 'target', { name: 'Sweep', radius: 6, tags: ['sweep'] }),
     ],
-    text: (a) => {
-      const [thrust, sweep] = a.effects
-      return (
-        `Alternates a thrust and a sweep at the enemy nearest your crosshair within ${yd(a.range)} yd. The thrust ` +
-        `hits it for ${int(thrust.amount)} damage; the sweep hits it and every enemy within ${yd(sweep.radius)} yd ` +
-        `of it for ${int(sweep.amount)}.`
-      )
-    },
+    text:
+      'Alternates a thrust and a sweep at the enemy nearest your crosshair within {yd(range)} yd. The ' +
+      'thrust hits it for {int(e0.amount)} damage; the sweep hits it and every enemy within ' +
+      '{yd(e1.radius)} yd of it for {int(e1.amount)}.',
   },
 
   talents: [

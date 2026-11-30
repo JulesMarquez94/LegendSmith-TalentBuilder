@@ -1,7 +1,6 @@
-import { int, sec } from '../../game/format.ts'
-import type { BuffSpec, CharStats } from '../../game/types.ts'
-import type { ArtifactDef, TreeDef } from '../../talents/types.ts'
-import { buff, more, plus, proc, restore, stat, talent } from '../authoring.ts'
+import type { BuffSpec,CharStats } from '../../game/types.ts'
+import type { ArtifactDef,TreeDef } from '../../talents/types.ts'
+import { buff,more,plus,proc,restore,stat,talent } from '../authoring.ts'
 
 // The summoner's artifact. Its resource is imps: the main attack, a 2 sec cast, summons one for
 // 14 sec, every imp attacks your target on its own, and the book's spells are paid for by
@@ -39,14 +38,10 @@ const tree: TreeDef = {
     castTime: 2,
     effects: [{ type: 'restore', restore: 1, name: 'Summon Imp' }],
     minion: { type: 'minion', name: 'Imp', amount: 40, interval: 1.5, duration: 14, target: 'target', tags: ['imp'] },
-    text: (a) => {
-      const imp = a.minion!
-      return (
-        `Summon an imp for ${sec(imp.duration)} sec. Each imp hurls a firebolt at the enemy nearest your crosshair ` +
-        `for ${int(imp.amount)} damage every ${sec(imp.interval)} sec. Your spells sacrifice imps to pay for ` +
-        'themselves, the ones with the least time left first.'
-      )
-    },
+    text:
+      'Summon an imp for {sec(minion.duration)} sec. Each imp hurls a firebolt at the enemy nearest ' +
+      'your crosshair for {int(minion.amount)} damage every {sec(minion.interval)} sec. Your spells ' +
+      'sacrifice imps to pay for themselves, the ones with the least time left first.',
   },
 
   talents: [

@@ -1,6 +1,5 @@
-import { pct, sec, yd } from '../game/format.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { apply, buff, more, plus, proc, selfBuff, talent } from './authoring.ts'
+import { apply,buff,more,plus,proc,selfBuff,talent } from './authoring.ts'
 
 // Mobility for every role (Shift). Off the global cooldown: Dash and Sprint work mid-cast, Teleport
 // only with Spellstride. Small trees, like the ultimate's: 9 ranks, 5 points to spend.
@@ -8,8 +7,6 @@ import { apply, buff, more, plus, proc, selfBuff, talent } from './authoring.ts'
 // other trees boost them too.
 
 const mobility = { kind: 'mobility', columns: 4, pointsPerRow: 2 } as const
-
-const charges = (n: number) => (n > 1 ? ` Holds ${n} charges.` : '')
 
 // ---------- Dash ----------
 
@@ -29,9 +26,9 @@ export const dash: TreeDef = {
     cooldown: 8,
     charges: 2,
     effects: [{ type: 'move', mode: 'dash', distance: 10 }],
-    text: (a) =>
-      `Dash ${yd(a.effects[0].distance)} yd in the direction you are moving (or toward your crosshair).` +
-      charges(a.charges),
+    text:
+      'Dash {yd(e0.distance)} yd in the direction you are moving (or toward your ' +
+      'crosshair).{if charges > 1} Holds {charges} charges.{end}',
   },
   talents: [
     // Row 1
@@ -106,15 +103,12 @@ export const teleport: TreeDef = {
     cooldown: 15,
     notWhileCasting: true,
     effects: [{ type: 'move', mode: 'teleport', distance: 15 }],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Teleport ${yd(e.distance)} yd in the direction you are moving (or toward your crosshair).` +
-        charges(a.charges) +
-        (e.returnWindow > 0 ? ` Teleport again within ${sec(e.returnWindow)} sec to go back where you were, for free.` : '') +
-        (a.notWhileCasting ? ' Not while casting.' : ' Works while casting: the cast goes on.')
-      )
-    },
+    text:
+      'Teleport {yd(e0.distance)} yd in the direction you are moving (or toward your ' +
+      'crosshair).{if charges > 1} Holds {charges} charges.{end}{if e0.returnWindow > 0} Teleport ' +
+      'again within {sec(e0.returnWindow)} sec to go back where you were, for ' +
+      'free.{end}{if notWhileCasting} Not while casting.{else} Works while casting: the cast goes ' +
+      'on.{end}',
   },
   talents: [
     // Row 1
@@ -186,10 +180,9 @@ export const sprint: TreeDef = {
     gcd: 0,
     cooldown: 20,
     effects: [selfBuff({ id: 'sprint', name: 'Sprint', duration: 4, stats: { speed: 60 } })],
-    text: (a) => {
-      const e = a.effects[0]
-      return `Run ${pct(e.speed)}% faster for ${sec(e.duration)} sec.` + charges(a.charges)
-    },
+    text:
+      'Run {pct(e0.speed)}% faster for {sec(e0.duration)} sec.{if charges > 1} Holds {charges} ' +
+      'charges.{end}',
   },
   talents: [
     // Row 1

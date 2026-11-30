@@ -1,20 +1,19 @@
-import { counted, int, pct, sec, yd } from '../../game/format.ts'
 import type { TreeDef } from '../../talents/types.ts'
 import {
-  apply,
-  aura,
-  buff,
-  cooldown,
-  damage,
-  dot,
-  more,
-  plus,
-  proc,
-  restoreShare,
-  selfBuff,
-  shield,
-  stat,
-  talent,
+apply,
+aura,
+buff,
+cooldown,
+damage,
+dot,
+more,
+plus,
+proc,
+restoreShare,
+selfBuff,
+shield,
+stat,
+talent,
 } from '../authoring.ts'
 
 // The tank's role abilities. A tank's three role slots are typed: a damage reduction ability
@@ -27,8 +26,6 @@ import {
 
 const tank = { role: 'tank', columns: 4, pointsPerRow: 2 } as const
 
-/** "You take 40% less damage": a buff effect's damage reduction. */
-const reduction = (n: number | undefined) => `${pct(n ?? 0)}%`
 
 // ---------- Provoke: a taunt ----------
 
@@ -49,14 +46,10 @@ export const provoke: TreeDef = {
     cooldown: 8,
     gcd: 0,
     effects: [damage(80, 'target', { taunt: 6 })],
-    text: (a) => {
-      const [hit] = a.effects
-      const area = hit.radius > 0 ? ` and every enemy within ${yd(hit.radius)} yd of it` : ''
-      return (
-        `Taunts the enemy nearest your crosshair within ${yd(a.range)} yd${area}: they take ${int(hit.amount)} damage ` +
-        `and attack only you for ${sec(hit.taunt)} sec. Off the global cooldown.`
-      )
-    },
+    text:
+      'Taunts the enemy nearest your crosshair within {yd(range)} yd{if e0.radius > 0} and every enemy ' +
+      'within {yd(e0.radius)} yd of it{end}: they take {int(e0.amount)} damage and attack only you for ' +
+      '{sec(e0.taunt)} sec. Off the global cooldown.',
   },
   talents: [
     // Row 1
@@ -160,13 +153,9 @@ export const standFirm: TreeDef = {
     cooldown: 45,
     gcd: 0,
     effects: [selfBuff({ id: 'stand-firm', name: 'Stand Firm', duration: 8, stats: { damageReduction: 40 } })],
-    text: (a) => {
-      const [brace] = a.effects
-      return (
-        `You take ${reduction(brace.buff?.stats?.damageReduction)} less damage for ${sec(brace.duration)} sec. ` +
-        'Off the global cooldown.'
-      )
-    },
+    text:
+      'You take {pct(e0.buff.stats.damageReduction ?? 0)}% less damage for {sec(e0.duration)} sec. Off ' +
+      'the global cooldown.',
   },
   talents: [
     // Row 1
@@ -273,13 +262,9 @@ export const tremor: TreeDef = {
     cost: 2,
     cooldown: 6,
     effects: [damage(260, 'self', { radius: 8, taunt: 4 })],
-    text: (a) => {
-      const [quake] = a.effects
-      return (
-        `Every enemy within ${yd(quake.radius)} yd of you takes ${int(quake.amount)} damage and attacks only you ` +
-        `for ${sec(quake.taunt)} sec. Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Every enemy within {yd(e0.radius)} yd of you takes {int(e0.amount)} damage and attacks only you ' +
+      'for {sec(e0.taunt)} sec. Costs {counted(cost)}.',
   },
   talents: [
     // Row 1
@@ -393,13 +378,9 @@ export const shieldBlock: TreeDef = {
     charges: 2,
     gcd: 0,
     effects: [shield(2000, 6, 'self')],
-    text: (a) => {
-      const [block] = a.effects
-      return (
-        `Raise your shield: it soaks the next ${int(block.amount)} damage you take within ${sec(block.duration)} sec. ` +
-        `Costs ${counted(a.cost, a.resource)}. Off the global cooldown.`
-      )
-    },
+    text:
+      'Raise your shield: it soaks the next {int(e0.amount)} damage you take within {sec(e0.duration)} ' +
+      'sec. Costs {counted(cost)}. Off the global cooldown.',
   },
   talents: [
     // Row 1
@@ -509,14 +490,10 @@ export const retribution: TreeDef = {
     // At most once a second, so a stream of small hits doesn't set it off twenty times over.
     cooldown: 1,
     effects: [damage(250, 'self', { radius: 8, lifesteal: 50 })],
-    text: (a) => {
-      const [strike] = a.effects
-      return (
-        `Passive. Whenever you take damage, Retribution strikes every enemy within ${yd(strike.radius)} yd of you for ` +
-        `${int(strike.amount)} damage, and heals you for ${pct(strike.lifesteal)}% of the damage it deals. ` +
-        `At most once every ${sec(a.cooldown)} sec.`
-      )
-    },
+    text:
+      'Passive. Whenever you take damage, Retribution strikes every enemy within {yd(e0.radius)} yd of ' +
+      'you for {int(e0.amount)} damage, and heals you for {pct(e0.lifesteal)}% of the damage it deals. ' +
+      'At most once every {sec(cooldown)} sec.',
   },
   talents: [],
 }
@@ -537,10 +514,10 @@ export const sharedBurden: TreeDef = {
   },
   spec: {
     effects: [aura({ transfer: 15 })],
-    text: (a) =>
-      `Aura, always on. ${pct(a.effects[0].stats?.transfer ?? 0)}% of the damage each ally takes comes to you instead, ` +
-      "unless the hit is more than that ally's maximum health. It goes through your own damage reduction and " +
-      'shields, and counts as damage you take.',
+    text:
+      'Aura, always on. {pct(e0.stats.transfer ?? 0)}% of the damage each ally takes comes to you ' +
+      "instead, unless the hit is more than that ally's maximum health. It goes through your own " +
+      'damage reduction and shields, and counts as damage you take.',
   },
   talents: [],
 }

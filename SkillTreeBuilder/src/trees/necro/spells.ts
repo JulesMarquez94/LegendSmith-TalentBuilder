@@ -1,21 +1,20 @@
-import { counted, int, ranks, sec, yd } from '../../game/format.ts'
-import { overTime } from '../../game/resolve.ts'
+import { ranks } from '../../game/format.ts'
 import type { EffectSpec } from '../../game/types.ts'
 import type { TreeDef } from '../../talents/types.ts'
 import {
-  apply,
-  buff,
-  cooldown,
-  damage,
-  dot,
-  grant,
-  hostileZone,
-  more,
-  moreByStat,
-  plus,
-  proc,
-  refund,
-  talent,
+apply,
+buff,
+cooldown,
+damage,
+dot,
+grant,
+hostileZone,
+more,
+moreByStat,
+plus,
+proc,
+refund,
+talent,
 } from '../authoring.ts'
 
 // Damage spells made with the summoning book in mind. They fit any damage weapon and cost whatever it
@@ -56,10 +55,10 @@ export const harvest: TreeDef = {
     cost: 5,
     range: 40,
     effects: [damage(550, 'afflicted', { perEffect: 'dot' })],
-    text: (a) =>
-      `Every enemy within ${yd(a.range)} yd takes ${int(a.effects[0].amount)} damage for each of your ` +
-      'damage-over-time effects on it. Three DoTs, three times the damage. ' +
-      (a.autocast > 0 ? `Goes off on its own every ${sec(a.autocast)} sec, for free.` : `Costs ${counted(a.cost, a.resource)}.`),
+    text:
+      'Every enemy within {yd(range)} yd takes {int(e0.amount)} damage for each of your ' +
+      'damage-over-time effects on it. Three DoTs, three times the damage. {if autocast > 0}Goes off ' +
+      'on its own every {sec(autocast)} sec, for free.{else}Costs {counted(cost)}.{end}',
   },
   talents: [
     // Row 1
@@ -203,20 +202,13 @@ export const festeringRot: TreeDef = {
     cost: 3,
     range: 40,
     effects: [dot(20, 24, 1, 'target', { rolling: true, name: 'Festering Rot' })],
-    text: (a) => {
-      const e = a.effects[0]
-      const stacks = e.stacks > 1 ? `${e.stacks} stacks` : 'a stack'
-      const each =
-        e.burst > 0
-          ? `Each stack deals nothing over time, then ${int(e.amount * (e.duration / e.interval))} damage at once when its ` +
-            `${sec(e.duration)} sec run out` +
-            (e.burstSplash > 0 ? `, and ${int(e.burstSplash)}% of it to every other enemy within 8 yd` : '')
-          : `Each stack deals ${overTime(e, ' damage')}`
-      return (
-        `Adds ${stacks} of Festering Rot to the enemy nearest your crosshair within ${yd(a.range)} yd. ${each}, on its ` +
-        `own timer, so stacks roll off one by one. Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Adds {if e0.stacks > 1}{e0.stacks} stacks{else}a stack{end} of Festering Rot to the enemy ' +
+      'nearest your crosshair within {yd(range)} yd. {if e0.burst > 0}Each stack deals nothing over ' +
+      'time, then {int(e0.amount * (e0.duration / e0.interval))} damage at once when its ' +
+      '{sec(e0.duration)} sec run out{if e0.burstSplash > 0}, and {int(e0.burstSplash)}% of it to ' +
+      "every other enemy within 8 yd{end}{else}Each stack deals {overTime(e0, ' damage')}{end}, on its " +
+      'own timer, so stacks roll off one by one. Costs {counted(cost)}.',
   },
   talents: [
     // Row 1
@@ -339,25 +331,15 @@ export const miasma: TreeDef = {
     cooldown: 30,
     range: 40,
     effects: [hostileZone(0, 3, 1, MIASMA_RADIUS, { name: 'Miasma', inflicts: pox('event') })],
-    text: (a) => {
-      const zone = a.effects.find((e) => e.type === 'zone')!
-      const p = zone.inflicts!
-      const stacks = p.stacks > 1 ? `${p.stacks} stacks` : 'a stack'
-      const poxText =
-        `Pox deals ${overTime(p, ' damage per stack')}, each stack on its own timer.`
-      if (a.autocast > 0) {
-        const aura = a.effects.find((e) => e.auto)!
-        return (
-          `Miasma emanates from you: every ${sec(a.autocast)} sec, every enemy within ${yd(aura.radius)} yd of you gets ` +
-          `${aura.stacks > 1 ? `${aura.stacks} stacks` : 'a stack'} of Pox, for free. ${poxText}`
-        )
-      }
-      return (
-        `Fills a ${yd(zone.radius)} yd area around the enemy nearest your crosshair with Miasma for ${sec(zone.duration)} ` +
-        `sec. Every ${sec(zone.interval)} sec, every enemy inside gets ${stacks} of Pox. ${poxText} ` +
-        `Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      '{if autocast > 0}Miasma emanates from you: every {sec(autocast)} sec, every enemy within ' +
+      '{yd(auto.radius)} yd of you gets {if auto.stacks > 1}{auto.stacks} stacks{else}a stack{end} of ' +
+      "Pox, for free. Pox deals {overTime(zone.inflicts, ' damage per stack')}, each stack on its own " +
+      'timer.{else}Fills a {yd(zone.radius)} yd area around the enemy nearest your crosshair with ' +
+      'Miasma for {sec(zone.duration)} sec. Every {sec(zone.interval)} sec, every enemy inside gets ' +
+      '{if zone.inflicts.stacks > 1}{zone.inflicts.stacks} stacks{else}a stack{end} of Pox. Pox deals ' +
+      "{overTime(zone.inflicts, ' damage per stack')}, each stack on its own timer. Costs " +
+      '{counted(cost)}.{end}',
   },
   talents: [
     // Row 1
@@ -484,13 +466,9 @@ export const necroticExplosion: TreeDef = {
     castTime: 1.5,
     range: 40,
     effects: [damage(450, 'target', { radius: 8 })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Blows up the enemy nearest your crosshair within ${yd(a.range)} yd, dealing ${int(e.amount)} damage to it ` +
-        `and every enemy within ${yd(e.radius)} yd of it. Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Blows up the enemy nearest your crosshair within {yd(range)} yd, dealing {int(e0.amount)} ' +
+      'damage to it and every enemy within {yd(e0.radius)} yd of it. Costs {counted(cost)}.',
   },
   talents: [
     talent({
@@ -597,13 +575,10 @@ export const ashfall: TreeDef = {
     cooldown: 10,
     range: 40,
     effects: [hostileZone(120, 8, 1, 8, { name: 'Ashfall' })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Rains ash in a ${yd(e.radius)} yd area around the enemy nearest your crosshair for ${sec(e.duration)} sec. ` +
-        `Every enemy inside takes ${overTime(e, ' damage')}. Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Rains ash in a {yd(e0.radius)} yd area around the enemy nearest your crosshair for ' +
+      "{sec(e0.duration)} sec. Every enemy inside takes {overTime(e0, ' damage')}. Costs " +
+      '{counted(cost)}.',
   },
   talents: [
     talent({

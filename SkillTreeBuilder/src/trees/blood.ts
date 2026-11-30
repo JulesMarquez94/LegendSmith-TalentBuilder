@@ -1,6 +1,5 @@
-import { pct, sec } from '../game/format.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { more, plus, proc, selfBuff, talent } from './authoring.ts'
+import { more,plus,proc,selfBuff,talent } from './authoring.ts'
 
 // The damage dealer's ultimate: a long burst of haste for you alone (Fervor shares a shorter one with
 // your group). Like every ultimate, its tree is small: 9 ranks, 5 points to spend.
@@ -23,11 +22,9 @@ export const bloodFrenzy: TreeDef = {
   spec: {
     cooldown: 180,
     effects: [selfBuff({ id: 'blood-frenzy', name: 'Blood Frenzy', duration: 30, stats: { haste: 20 } })],
-    text: (a) => {
-      const e = a.effects[0]
-      const charges = a.charges > 1 ? ` Holds ${a.charges} charges.` : ''
-      return `You fly into a frenzy: +${pct(e.buff?.stats?.haste ?? 0)}% haste for ${sec(e.duration)} sec.${charges}`
-    },
+    text:
+      'You fly into a frenzy: +{pct(e0.buff.stats.haste ?? 0)}% haste for {sec(e0.duration)} ' +
+      'sec.{if charges > 1} Holds {charges} charges.{end}',
   },
   talents: [
     // Row 1

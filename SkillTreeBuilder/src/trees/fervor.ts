@@ -1,7 +1,6 @@
-import { pct, sec } from '../game/format.ts'
 import type { BuffSpec } from '../game/types.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { apply, cooldown, more, plus, proc, selfBuff, talent } from './authoring.ts'
+import { apply,cooldown,more,plus,proc,selfBuff,talent } from './authoring.ts'
 
 // An ultimate for every role: a burst of haste for you and your group. Haste is worth as much to a
 // healer as to a damage dealer, so Fervor has no role. Its talents add to the burst while it lasts.
@@ -28,10 +27,9 @@ export const fervor: TreeDef = {
   spec: {
     cooldown: 180,
     effects: [selfBuff({ id: 'fervor', name: 'Fervor', duration: DURATION, stats: { haste: 30 }, group: true })],
-    text: (a) => {
-      const e = a.effects[0]
-      return `You and your group gain ${pct(e.buff?.stats?.haste ?? 0)}% haste for ${sec(e.duration)} sec: faster casts, attacks and ticks.`
-    },
+    text:
+      'You and your group gain {pct(e0.buff.stats.haste ?? 0)}% haste for {sec(e0.duration)} sec: ' +
+      'faster casts, attacks and ticks.',
   },
   talents: [
     // Row 1

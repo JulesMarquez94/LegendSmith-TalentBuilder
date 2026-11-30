@@ -1,6 +1,5 @@
-import { counted, int, pct, sec, single, yd } from '../game/format.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { apply, cooldown, damage, more, plus, proc, refund, talent } from './authoring.ts'
+import { apply,cooldown,damage,more,plus,proc,refund,talent } from './authoring.ts'
 
 // A spell, so any damage weapon can cast it: no weapon strike, nothing the weapon has to be.
 // The one massive attack: it spends all your resource, and its talents feed it everything else you
@@ -44,16 +43,12 @@ export const doomBolt: TreeDef = {
     cooldown: 15,
     range: 40,
     effects: [damage(2000)],
-    text: (a) => {
-      const surplus = a.spendsAll?.surplus ?? 0
-      const per = (100 / a.cost) * (1 + surplus / 100)
-      return (
-        `Hurls a bolt of doom at the enemy nearest your crosshair within ${yd(a.range)} yd for ` +
-        `${int(a.effects[0].amount)} damage, after a ${sec(a.castTime)} sec cast. Costs at least ` +
-        `${counted(a.cost, a.resource)} and spends all your ${a.resource}: every ${single(a.resource)} past that adds ` +
-        `${pct(per)}% more (${pct(a.spendsAll?.atFull ?? 1)}× with a full bar).`
-      )
-    },
+    text:
+      'Hurls a bolt of doom at the enemy nearest your crosshair within {yd(range)} yd for ' +
+      '{int(e0.amount)} damage, after a {sec(castTime)} sec cast. Costs at least {counted(cost)} and ' +
+      'spends all your {resource}: every {single()} past that adds ' +
+      '{pct((100 / cost) * (1 + (spendsAll.surplus ?? 0) / 100))}% more ({pct(spendsAll.atFull ?? 1)}× ' +
+      'with a full bar).',
   },
   talents: [
     // Row 1: what it spends

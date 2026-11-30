@@ -1,6 +1,5 @@
-import { counted, pct, sec } from '../game/format.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { buff, more, plus, proc, selfBuff, talent } from './authoring.ts'
+import { buff,more,plus,proc,selfBuff,talent } from './authoring.ts'
 
 // A spell, so any damage weapon can cast it. It has no cooldown: you keep it up by paying for it
 // again before it runs out, and its talents make spending feed it.
@@ -22,13 +21,9 @@ export const frenzy: TreeDef = {
     cost: 2,
     // On the global cooldown: with no cooldown of its own, a held key would otherwise cast it every frame.
     effects: [selfBuff({ id: 'frenzy', name: 'Frenzy', duration: 8, stats: { haste: 15 } })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `You have +${pct(e.buff?.stats?.haste ?? 0)}% haste for ${sec(e.duration)} sec. No cooldown: cast it again ` +
-        `before it runs out to keep it up. Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'You have +{pct(e0.buff.stats.haste ?? 0)}% haste for {sec(e0.duration)} sec. No cooldown: cast ' +
+      'it again before it runs out to keep it up. Costs {counted(cost)}.',
   },
   talents: [
     // Row 1

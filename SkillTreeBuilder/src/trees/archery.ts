@@ -1,20 +1,18 @@
-import { counted, int, sec, yd } from '../game/format.ts'
-import { overTime } from '../game/resolve.ts'
 import type { TreeDef } from '../talents/types.ts'
 import {
-  apply,
-  buff,
-  cooldown,
-  damage,
-  dot,
-  hostileZone,
-  more,
-  plus,
-  proc,
-  refund,
-  restoreShare,
-  spread,
-  talent,
+apply,
+buff,
+cooldown,
+damage,
+dot,
+hostileZone,
+more,
+plus,
+proc,
+refund,
+restoreShare,
+spread,
+talent,
 } from './authoring.ts'
 
 // The bow's shots. They shoot arrows, so they need a bow; any bow can make them. Costs are in points
@@ -47,15 +45,10 @@ export const aimedShot: TreeDef = {
     castTime: 2,
     range: 40,
     effects: [damage(950)],
-    text: (a) => {
-      const e = a.effects[0]
-      // Trick Shot gives it a radius.
-      const splash = e.radius > 0 ? ` Every enemy within ${yd(e.radius)} yd of it is hit too.` : ''
-      return (
-        `Takes careful aim, then shoots the enemy nearest your crosshair within ${yd(a.range)} yd for ` +
-        `${int(e.amount)} damage.${splash} Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Takes careful aim, then shoots the enemy nearest your crosshair within {yd(range)} yd for ' +
+      '{int(e0.amount)} damage.{if e0.radius > 0} Every enemy within {yd(e0.radius)} yd of it is hit ' +
+      'too.{end} Costs {counted(cost)}.',
   },
   talents: [
     talent({
@@ -172,13 +165,10 @@ export const multiShot: TreeDef = {
     cost: 2,
     range: 40,
     effects: [damage(280, 'target', { radius: 8 })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Shoots a spread of arrows at the enemy nearest your crosshair within ${yd(a.range)} yd: it and every enemy ` +
-        `within ${yd(e.radius)} yd of it take ${int(e.amount)} damage. Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Shoots a spread of arrows at the enemy nearest your crosshair within {yd(range)} yd: it and ' +
+      'every enemy within {yd(e0.radius)} yd of it take {int(e0.amount)} damage. Costs ' +
+      '{counted(cost)}.',
   },
   talents: [
     talent({
@@ -299,13 +289,9 @@ export const poisonArrow: TreeDef = {
     cost: 1,
     range: 40,
     effects: [dot(70, 15, 1, 'target', { name: 'Poison Arrow' })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Shoots a poisoned arrow at the enemy nearest your crosshair within ${yd(a.range)} yd: ${overTime(e, ' damage')}. ` +
-        `Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Shoots a poisoned arrow at the enemy nearest your crosshair within {yd(range)} yd: ' +
+      "{overTime(e0, ' damage')}. Costs {counted(cost)}.",
   },
   talents: [
     talent({
@@ -412,13 +398,10 @@ export const rainOfArrows: TreeDef = {
     cooldown: 20,
     range: 40,
     effects: [hostileZone(130, 6, 0.5, 10, { name: 'Rain of Arrows' })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Rains arrows on a ${yd(e.radius)} yd area around the enemy nearest your crosshair for ${sec(e.duration)} sec. ` +
-        `Every enemy inside takes ${overTime(e, ' damage')}. Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Rains arrows on a {yd(e0.radius)} yd area around the enemy nearest your crosshair for ' +
+      "{sec(e0.duration)} sec. Every enemy inside takes {overTime(e0, ' damage')}. Costs " +
+      '{counted(cost)}.',
   },
   talents: [
     talent({

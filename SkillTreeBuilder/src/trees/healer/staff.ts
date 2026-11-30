@@ -1,6 +1,5 @@
-import { int, sec, yd } from '../../game/format.ts'
-import type { ArtifactDef, TreeDef } from '../../talents/types.ts'
-import { plus, proc, restore, stat, talent } from '../authoring.ts'
+import type { ArtifactDef,TreeDef } from '../../talents/types.ts'
+import { plus,proc,restore,stat,talent } from '../authoring.ts'
 
 // The healer's artifact. Its main attack (left trigger / left click) is Radiant Bolt, a 1.5 sec cast
 // that deals damage and restores mana, so attacking is how a healer refills between heals. Its tree is
@@ -33,13 +32,10 @@ const tree: TreeDef = {
       { type: 'damage', amount: 450 },
       { type: 'restore', restore: 20 },
     ],
-    text: (a) => {
-      const charges = a.cooldown > 0 ? ` Holds ${a.charges} charges, each back after ${sec(a.cooldown)} sec.` : ''
-      return (
-        `Strike the enemy nearest your crosshair within ${yd(a.range)} yd for ${int(a.effects[0].amount)} damage. ` +
-        `Restores ${int(a.effects[1].restore)} mana.${charges}`
-      )
-    },
+    text:
+      'Strike the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. ' +
+      'Restores {int(e1.restore)} mana.{if cooldown > 0} Holds {charges} charges, each back after ' +
+      '{sec(cooldown)} sec.{end}',
   },
 
   talents: [

@@ -1,7 +1,6 @@
-import { ranks, yd } from '../game/format.ts'
-import { overTime } from '../game/resolve.ts'
+import { ranks } from '../game/format.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { dot, more, plus, proc, spread, talent } from './authoring.ts'
+import { dot,more,plus,proc,spread,talent } from './authoring.ts'
 
 // From "Plague - Skill Tree.pptx". Rows and columns start at 0.
 // Per-rank values go in braces, one per rank: "{0.5/1/1.5}". The deck's X values are filled in here,
@@ -57,16 +56,10 @@ export const plague: TreeDef = {
       dot(70, 18, 1, 'target', { name: 'Blight' }),
       dot(55, 24, 1, 'target', { name: 'Malady' }),
     ],
-    text: (a) => {
-      const line = (i: number) => {
-        const e = a.effects[i]
-        return `${e.name} (${overTime(e, ' damage')})`
-      }
-      return (
-        `Plague the enemy nearest your crosshair within ${yd(a.range)} yd. Each use inflicts the next of ` +
-        `${line(0)}, ${line(1)} and ${line(2)}. Costs nothing.`
-      )
-    },
+    text:
+      'Plague the enemy nearest your crosshair within {yd(range)} yd. Each use inflicts the next of ' +
+      "{e0.name} ({overTime(e0, ' damage')}), {e1.name} ({overTime(e1, ' damage')}) and {e2.name} " +
+      "({overTime(e2, ' damage')}). Costs nothing.",
   },
 
   talents: [

@@ -1,7 +1,5 @@
-import { int, sec, yd } from '../../game/format.ts'
-import { periodicTotal } from '../../game/resolve.ts'
 import type { TreeDef } from '../../talents/types.ts'
-import { buff, cooldown, grant, heal, hot, more, plus, proc, talent, zone } from '../authoring.ts'
+import { buff,cooldown,grant,heal,hot,more,plus,proc,talent,zone } from '../authoring.ts'
 
 // Healer ultimates for the big cooldown slot (Y / F). One instant burst, one zone, one decaying HoT,
 // so each one leans on a different family's talents in the other trees, and each tree's "heals more"
@@ -26,7 +24,7 @@ export const miracle: TreeDef = {
     cooldown: 120,
     range: 40,
     effects: [heal(6000, 'all')],
-    text: (a) => `Instantly heals every ally within ${yd(a.range)} yd for ${int(a.effects[0].amount)}.`,
+    text: 'Instantly heals every ally within {yd(range)} yd for {int(e0.amount)}.',
   },
   talents: [
     // Row 1
@@ -98,16 +96,11 @@ export const sanctuary: TreeDef = {
     cooldown: 150,
     range: 40,
     effects: [zone(600, 12, 1, 15, 'lowest-missing')],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Creates a ${yd(e.radius)} yd sanctuary around the lowest-health ally within ${yd(a.range)} yd who isn't in one, for ` +
-        `${sec(e.duration)} sec. Everyone inside is healed for ${int(e.amount)} every ${sec(e.interval)} sec` +
-        (e.growth ? `, ${e.growth}% more with each tick` : '') +
-        `, for a total of ${int(periodicTotal(e))} each.` +
-        (e.follow ? ' It follows that ally.' : '')
-      )
-    },
+    text:
+      'Creates a {yd(e0.radius)} yd sanctuary around the lowest-health ally within {yd(range)} yd who ' +
+      "isn't in one, for {sec(e0.duration)} sec. Everyone inside is healed for {int(e0.amount)} every " +
+      '{sec(e0.interval)} sec{if e0.growth}, {e0.growth}% more with each tick{end}, for a total of ' +
+      '{int(total(e0))} each.{if e0.follow} It follows that ally.{end}',
   },
   talents: [
     // Row 1
@@ -178,13 +171,10 @@ export const lifetide: TreeDef = {
     cooldown: 120,
     range: 40,
     effects: [hot(900, 10, 1, 'all', { growth: -15 })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Every ally within ${yd(a.range)} yd heals for ${int(e.amount)} on the first tick, then ${-e.growth}% less ` +
-        `with each tick, every ${sec(e.interval)} sec for ${sec(e.duration)} sec, for a total of ${int(periodicTotal(e))} each.`
-      )
-    },
+    text:
+      'Every ally within {yd(range)} yd heals for {int(e0.amount)} on the first tick, then ' +
+      '{-e0.growth}% less with each tick, every {sec(e0.interval)} sec for {sec(e0.duration)} sec, for ' +
+      'a total of {int(total(e0))} each.',
   },
   talents: [
     // Row 1

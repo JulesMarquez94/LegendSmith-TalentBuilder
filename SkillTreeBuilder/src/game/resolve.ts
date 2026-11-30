@@ -4,6 +4,7 @@ import { gearTotals, type Gear } from './gear.ts'
 import { int, pct, sec } from './format.ts'
 import { LEVEL_GROWTH, levelPower, levelShare, MAX_LEVEL } from '../talents/levels.ts'
 import { BASE_STATS, MIN_GCD } from './stats.ts'
+import { renderText } from './template.ts'
 import {
   ABILITY_KEYS,
   type CharStat,
@@ -429,7 +430,7 @@ function resolveAbilityWith(
       perStep: 1 + stats.comboBonus / 100,
     }
   }
-  resolved.text = spec.text(resolved) + comboText(resolved)
+  resolved.text = renderText(spec.text, resolved) + comboText(resolved)
   return resolved
 }
 

@@ -1,22 +1,20 @@
-import { counted, int, yd } from '../game/format.ts'
-import { overTime } from '../game/resolve.ts'
-import type { ArtifactDef, TreeDef } from '../talents/types.ts'
+import type { ArtifactDef,TreeDef } from '../talents/types.ts'
 import {
-  apply,
-  buff,
-  cooldown,
-  damage,
-  dot,
-  grant,
-  more,
-  plus,
-  proc,
-  refund,
-  restore,
-  restoreShare,
-  spread,
-  stat,
-  talent,
+apply,
+buff,
+cooldown,
+damage,
+dot,
+grant,
+more,
+plus,
+proc,
+refund,
+restore,
+restoreShare,
+spread,
+stat,
+talent,
 } from './authoring.ts'
 
 // The rogue's artifact and its abilities. Combo points start empty: Quick Strike (the main attack),
@@ -50,9 +48,9 @@ const tree: TreeDef = {
     range: 5,
     gcd: 1,
     effects: [damage(260), { type: 'restore', restore: 1 }],
-    text: (a) =>
-      `Strike the enemy nearest your crosshair within ${yd(a.range)} yd for ${int(a.effects[0].amount)} damage. ` +
-      `Gives ${counted(a.effects[1].restore, a.resource)}.`,
+    text:
+      'Strike the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. ' +
+      'Gives {counted(e1.restore)}.',
   },
 
   talents: [
@@ -228,15 +226,10 @@ export const eviscerate: TreeDef = {
     cost: 2,
     range: 5,
     effects: [damage(600, 'target')],
-    text: (a) => {
-      const e = a.effects[0]
-      // Cleaving Finish gives it a radius.
-      const splash = e.radius > 0 ? ` Every enemy within ${yd(e.radius)} yd of it is hit too.` : ''
-      return (
-        `Finisher. Strikes the enemy nearest your crosshair within ${yd(a.range)} yd for ${int(e.amount)} damage.` +
-        `${splash} Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Finisher. Strikes the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} ' +
+      'damage.{if e0.radius > 0} Every enemy within {yd(e0.radius)} yd of it is hit too.{end} Costs ' +
+      '{counted(cost)}.',
   },
   talents: [
     talent({
@@ -359,13 +352,9 @@ export const rupture: TreeDef = {
     range: 5,
     // Steps make the bleed last longer rather than hit harder.
     effects: [dot(110, 8, 1, 'target', { grows: 'duration', name: 'Rupture' })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Finisher. Makes the enemy nearest your crosshair within ${yd(a.range)} yd bleed for ${overTime(e, ' damage')}. ` +
-        `Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Finisher. Makes the enemy nearest your crosshair within {yd(range)} yd bleed for ' +
+      "{overTime(e0, ' damage')}. Costs {counted(cost)}.",
   },
   talents: [
     talent({
@@ -475,13 +464,9 @@ export const fanOfKnives: TreeDef = {
   },
   spec: {
     effects: [damage(180, 'self', { radius: 8 }), { type: 'restore', restore: 1 }],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Throws knives all around you, hitting every enemy within ${yd(e.radius)} yd for ${int(e.amount)} damage. ` +
-        `Gives ${counted(a.effects[1].restore, a.resource)}.`
-      )
-    },
+    text:
+      'Throws knives all around you, hitting every enemy within {yd(e0.radius)} yd for ' +
+      '{int(e0.amount)} damage. Gives {counted(e1.restore)}.',
   },
   talents: [
     talent({
@@ -611,9 +596,9 @@ export const backstab: TreeDef = {
     cooldown: 6,
     range: 5,
     effects: [damage(480), { type: 'restore', restore: 2 }],
-    text: (a) =>
-      `Strikes the enemy nearest your crosshair within ${yd(a.range)} yd for ${int(a.effects[0].amount)} damage. ` +
-      `Gives ${counted(a.effects[1].restore, a.resource)}.`,
+    text:
+      'Strikes the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. ' +
+      'Gives {counted(e1.restore)}.',
   },
   talents: [
     talent({

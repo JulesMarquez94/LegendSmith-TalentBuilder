@@ -1,6 +1,5 @@
-import { int, sec, yd } from '../../game/format.ts'
-import type { ArtifactDef, TreeDef } from '../../talents/types.ts'
-import { apply, damage, grant, heal, more, plus, proc, shield, stat, talent } from '../authoring.ts'
+import type { ArtifactDef,TreeDef } from '../../talents/types.ts'
+import { apply,damage,grant,heal,more,plus,proc,shield,stat,talent } from '../authoring.ts'
 
 // FIRST VERSION, improvised until the real design arrives: the shield healer. Where the staff heals
 // after the damage, the Tome of Dawn wards allies before it lands: its main attack, Dawn Bolt,
@@ -27,15 +26,11 @@ const tree: TreeDef = {
     tags: ['main-attack'],
     range: 40,
     effects: [damage(220), shield(350, 8, 'lowest', { name: 'Dawn Ward' })],
-    text: (a) => {
-      const [bolt, ward] = a.effects
-      const who = ward.targets > 1 ? `the ${ward.targets} lowest-health allies` : 'the lowest-health ally'
-      return (
-        `Strike the enemy nearest your crosshair within ${yd(a.range)} yd for ${int(bolt.amount)} damage, and ward ` +
-        `${who} in range: a barrier that soaks ${int(ward.amount)} damage for ${sec(ward.duration)} sec. ` +
-        'Another bolt on a warded ally adds to its barrier.'
-      )
-    },
+    text:
+      'Strike the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage, and ' +
+      'ward {if e1.targets > 1}the {e1.targets} lowest-health allies{else}the lowest-health ally{end} ' +
+      'in range: a barrier that soaks {int(e1.amount)} damage for {sec(e1.duration)} sec. Another bolt ' +
+      'on a warded ally adds to its barrier.',
   },
 
   talents: [

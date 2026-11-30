@@ -1,6 +1,5 @@
-import { counted, int, sec, yd } from '../../game/format.ts'
 import type { TreeDef } from '../../talents/types.ts'
-import { apply, damage, more, plus, proc, talent } from '../authoring.ts'
+import { apply,damage,more,plus,proc,talent } from '../authoring.ts'
 
 // Rain of Fire (Jules, 29 Nov 2026): the Fire Staff's area channel. Fire falls on every enemy in an area
 // around the enemy nearest your crosshair once a second, and each fall takes its mana: the channel pays
@@ -49,15 +48,12 @@ export const rainOfFire: TreeDef = {
     channelPay: 'tick',
     range: 40,
     effects: [damage(FALL, 'target', { radius: RADIUS })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Channel: fire falls on the enemy nearest your crosshair within ${yd(a.range)} yd and every enemy within ` +
-        `${yd(e.radius)} yd of it every ${sec(a.channel)} sec, for ${int(e.amount)} damage each. Each fall costs ` +
-        `${counted(a.cost, a.resource)}; it runs until you stop it (press it again, move or use another ability) or run out.` +
-        (a.linger > 0 ? ` After you stop, it keeps falling for ${sec(a.linger)} sec, for free.` : '')
-      )
-    },
+    text:
+      'Channel: fire falls on the enemy nearest your crosshair within {yd(range)} yd and every enemy ' +
+      'within {yd(e0.radius)} yd of it every {sec(channel)} sec, for {int(e0.amount)} damage each. ' +
+      'Each fall costs {counted(cost)}; it runs until you stop it (press it again, move or use another ' +
+      'ability) or run out.{if linger > 0} After you stop, it keeps falling for {sec(linger)} sec, for ' +
+      'free.{end}',
   },
 
   talents: [

@@ -1,6 +1,5 @@
-import { counted, int, sec, yd } from '../game/format.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { buff, curse, more, plus, proc, talent } from './authoring.ts'
+import { buff,curse,more,plus,proc,talent } from './authoring.ts'
 
 // A spell, so any damage weapon can cast it; it pays off with minions (the book's imps, Raise Ghoul's
 // ghouls). Every hit from one of your minions on the cursed enemy takes a stack and deals the curse's
@@ -28,14 +27,10 @@ export const carrionCurse: TreeDef = {
     cost: 4,
     range: 40,
     effects: [curse(90, 20, 30, { name: 'Carrion Curse' })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Curses the enemy nearest your crosshair within ${yd(a.range)} yd with ${e.stacks} stacks for ` +
-        `${sec(e.duration)} sec. Each hit from your minions takes a stack and deals ${int(e.amount)} damage to it. ` +
-        `Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Curses the enemy nearest your crosshair within {yd(range)} yd with {e0.stacks} stacks for ' +
+      '{sec(e0.duration)} sec. Each hit from your minions takes a stack and deals {int(e0.amount)} ' +
+      'damage to it. Costs {counted(cost)}.',
   },
   talents: [
     // Row 1

@@ -1,6 +1,5 @@
-import { counted, int, yd } from '../../game/format.ts'
-import type { ArtifactDef, TreeDef } from '../../talents/types.ts'
-import { apply, buff, damage, more, plus, proc, restore, stat, talent } from '../authoring.ts'
+import type { ArtifactDef,TreeDef } from '../../talents/types.ts'
+import { apply,buff,damage,more,plus,proc,restore,stat,talent } from '../authoring.ts'
 
 // FIRST VERSION, improvised until the real design arrives: the parry tank. No shield: it turns
 // swings aside with parries. Wide Swing (the main attack) hits every enemy close to its target, so
@@ -33,13 +32,9 @@ const tree: TreeDef = {
     range: 5,
     gcd: 1.5,
     effects: [damage(220, 'target', { radius: 5 }), { type: 'restore', restore: 1 }],
-    text: (a) => {
-      const [swing, gain] = a.effects
-      return (
-        `Swing at the enemy nearest your crosshair within ${yd(a.range)} yd, hitting it and every enemy within ` +
-        `${yd(swing.radius)} yd of it for ${int(swing.amount)} damage. Gives ${counted(gain.restore, a.resource)}.`
-      )
-    },
+    text:
+      'Swing at the enemy nearest your crosshair within {yd(range)} yd, hitting it and every enemy ' +
+      'within {yd(e0.radius)} yd of it for {int(e0.amount)} damage. Gives {counted(e1.restore)}.',
   },
 
   talents: [

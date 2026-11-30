@@ -1,7 +1,5 @@
-import { counted, int, yd } from '../game/format.ts'
-import { overTime } from '../game/resolve.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { apply, damage, dot, more, plus, proc, spread, talent } from './authoring.ts'
+import { apply,damage,dot,more,plus,proc,spread,talent } from './authoring.ts'
 
 // A spell, so any damage weapon can cast it: a solid direct hit that also opens a wound. The wound
 // is a stacking DoT: each cast adds a stack, up to 10, and refreshes them all, so keep casting
@@ -28,14 +26,10 @@ export const festeringWound: TreeDef = {
     cost: 1,
     range: 40,
     effects: [damage(350), woundRot('same')],
-    text: (a) => {
-      const [hit, rot] = a.effects
-      return (
-        `Hits the enemy nearest your crosshair within ${yd(a.range)} yd for ${int(hit.amount)} damage and adds a stack ` +
-        `of Wound Rot: ${overTime(rot, ' damage per stack')}, ` +
-        `up to ${rot.maxStacks} stacks. Each cast refreshes every stack. Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Hits the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage and ' +
+      "adds a stack of Wound Rot: {overTime(e1, ' damage per stack')}, up to {e1.maxStacks} stacks. " +
+      'Each cast refreshes every stack. Costs {counted(cost)}.',
   },
   talents: [
     // Row 1
