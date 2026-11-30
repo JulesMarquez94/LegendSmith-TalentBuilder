@@ -18,6 +18,8 @@ const RISING = { pct: 3, stacks: 15 }
 
 /** Smouldering Wake: each fireball's burn, a tick a second, each on its own timer. */
 const WAKE = 4
+/** Smouldering Wake starts a burn at most once in this many seconds. */
+const WAKE_EVERY = 1
 
 /** Meteor Fall: the chance per fireball, its hit and its reach. */
 const METEOR = { chance: 5, amount: 600, radius: 4 }
@@ -121,9 +123,13 @@ export const emberFlurry: TreeDef = {
       col: 0,
       requires: 'hot-embers',
       per: [15, 30],
-      text: `Each fireball of Ember Flurry leaves its target burning: {} damage every sec for ${WAKE} sec, each burn on its own timer.`,
+      // 30 Nov 2026 (Jules): "make it so it cannot occur more than once every 1 second" (it started a burn with every fireball
+      // and every splash: more damage than the fireballs themselves).
+      text: `A fireball of Ember Flurry leaves its target burning: {} damage every sec for ${WAKE} sec, each burn on its own timer. At most once every ${WAKE_EVERY} sec.`,
       does: (v) => [
-        proc('hit', FIREBALL, [apply(dot(v, WAKE, 1, 'event', { name: 'Smouldering Wake', rolling: true, fixedDuration: true }))]),
+        proc('hit', FIREBALL, [apply(dot(v, WAKE, 1, 'event', { name: 'Smouldering Wake', rolling: true, fixedDuration: true }))], {
+          cooldown: WAKE_EVERY,
+        }),
       ],
     }),
 
