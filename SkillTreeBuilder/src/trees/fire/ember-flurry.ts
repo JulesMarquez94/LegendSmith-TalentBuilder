@@ -5,8 +5,8 @@ import { apply, buff, damage, dot, more, plus, proc, talent } from '../authoring
 // Ember Flurry (Jules, 29 Nov 2026; the game's "Fire Beam"): a channel that throws a small fireball at the
 // enemy nearest your crosshair every 0.25 sec. Like every channel it has no set length: it drains your
 // mana every second until you run out or stop it, and haste makes the fireballs come faster. It costs
-// 3 points a second (Jules: "the channels do not consume enough"; think of it as spending imps): a full
-// bar lasts about 4 sec, so it is a burst, not a stance. No talent of a spell gives resource back. Jules's
+// 2.5 points a second (Jules: "the channels do not consume enough"; think of it as spending imps; then "a bit cheaper"): a
+// full bar lasts about 4.5 sec, so it is a burst, not a stance. No talent of a spell gives resource back. Jules's
 // talents: a cheaper channel, more damage, and two apex talents (stacks of damage that grow while you
 // channel and go when you stop; a chance on every fireball to call down a fire meteor). The rest is
 // Claude's fill. It throws fire from a staff, so it needs one; its talents aim only at itself.
@@ -41,11 +41,11 @@ export const emberFlurry: TreeDef = {
   },
   spec: {
     tags: ['ranged'],
-    // 3 points (300 mana) every second it runs.
-    cost: 3,
+    // 2.5 points (250 mana) every second it runs (3 at first; Jules, 30 Nov: "a bit cheaper").
+    cost: 2.5,
     channel: 0.25,
     range: 40,
-    effects: [{ type: 'damage', amount: 200, tags: ['ember'] }],
+    effects: [{ type: 'damage', amount: 240, tags: ['ember'] }],
     text: (a) => {
       const e = a.effects[0]
       const splash = e.splash > 0 ? ` ${pct(e.splash)}% of each splashes onto every other enemy within 8 yd.` : ''
