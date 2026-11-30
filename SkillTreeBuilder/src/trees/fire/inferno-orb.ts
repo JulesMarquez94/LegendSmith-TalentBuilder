@@ -1,6 +1,5 @@
-import { counted, int, pct, sec, yd } from '../../game/format.ts'
 import type { TreeDef } from '../../talents/types.ts'
-import { apply, buff, dot, more, moreByStat, plus, proc, talent } from '../authoring.ts'
+import { apply,buff,dot,more,moreByStat,plus,proc,talent } from '../authoring.ts'
 
 // Inferno Orb (Jules, 29 Nov 2026): the Fire Staff's big hit, a 4 sec cast. Built in, Overheat: every 16 critical
 // strikes of your direct damage give a stack that makes your next Inferno Orb instant: 1 at a time, 3 with Deep Overheat.
@@ -43,17 +42,12 @@ export const infernoOrb: TreeDef = {
     range: 40,
     critCharge: { name: 'Overheat', crits: 16, max: 1 },
     effects: [{ type: 'damage', amount: 1500 }],
-    text: (a) => {
-      const e = a.effects[0]
-      const c = a.critCharge!
-      const splash = e.splash > 0 ? ` ${pct(e.splash)}% of it splashes onto every other enemy within 8 yd.` : ''
-      return (
-        `Hurls a huge ball of fire at the enemy nearest your crosshair within ${yd(a.range)} yd for ` +
-        `${int(e.amount)} damage.${splash} Costs ${counted(a.cost, a.resource)}. Overheat: every ${c.crits} ` +
-        `critical strikes of your direct damage give a stack (up to ${c.max}) that makes your next Inferno Orb ` +
-        `instant (${sec(a.castTime)} sec cast otherwise).`
-      )
-    },
+    text:
+      'Hurls a huge ball of fire at the enemy nearest your crosshair within {yd(range)} yd for ' +
+      '{int(e0.amount)} damage.{if e0.splash > 0} {pct(e0.splash)}% of it splashes onto every other ' +
+      'enemy within 8 yd.{end} Costs {counted(cost)}. Overheat: every {critCharge.crits} critical ' +
+      'strikes of your direct damage give a stack (up to {critCharge.max}) that makes your next ' +
+      'Inferno Orb instant ({sec(castTime)} sec cast otherwise).',
   },
 
   talents: [

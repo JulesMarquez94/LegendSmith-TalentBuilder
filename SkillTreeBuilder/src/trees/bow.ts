@@ -1,6 +1,6 @@
-import { int, ranks, yd } from '../game/format.ts'
-import type { ArtifactDef, TreeDef } from '../talents/types.ts'
-import { apply, buff, damage, dot, more, plus, proc, restore, stat, talent } from './authoring.ts'
+import { ranks } from '../game/format.ts'
+import type { ArtifactDef,TreeDef } from '../talents/types.ts'
+import { apply,buff,damage,dot,more,plus,proc,restore,stat,talent } from './authoring.ts'
 
 // The archer's artifact. Focus starts empty and only shooting fills it: every Swift Arrow, a 1.5 sec
 // cast, gives 10. Focus counts in tens (`unit: 10`), so the shared damage abilities keep their small
@@ -44,9 +44,9 @@ const tree: TreeDef = {
     range: 40,
     castTime: CAST,
     effects: [damage(330), { type: 'restore', restore: 1 }],
-    text: (a) =>
-      `Shoot the enemy nearest your crosshair within ${yd(a.range)} yd for ${int(a.effects[0].amount)} damage. ` +
-      `Gives ${int(a.effects[1].restore)} ${a.resource}.`,
+    text:
+      'Shoot the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. Gives ' +
+      '{int(e1.restore)} {resource}.',
   },
 
   talents: [

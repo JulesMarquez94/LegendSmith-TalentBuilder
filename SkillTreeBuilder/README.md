@@ -905,6 +905,19 @@ talent({
 })
 ```
 
+**The ability's card text** (`spec.text`) is a template the tooltip fills in with the live numbers, so it
+follows haste, gear and talents. The game writes its cards from the same template with its own numbers
+(`KitText.cs`), so it stays a template, never code. The words are listed at the top of `src/game/template.ts`:
+
+```ts
+text:
+  'Shoots the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage.' +
+  '{if e0.radius > 0} Every enemy within {yd(e0.radius)} yd of it is hit too.{end} Costs {counted(cost)}.',
+```
+
+`{if …}{else}{end}` is how a talent changes the sentence (Trick Shot gives Aimed Shot a radius, so the line
+about splash appears). A new word in `template.ts` has to be taught to the game's `KitText.cs` too.
+
 What a talent can do (`src/game/types.ts`): change a number on whatever it matches (`more`, `plus`,
 optionally only when the target is low, has your HoT or stands in your zone), change a character stat
 (`stat`), add an effect to an ability (`grant`), or react to an event (`proc`: on cast, heal, crit, hit,

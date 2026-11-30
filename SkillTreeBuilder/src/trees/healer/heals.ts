@@ -1,7 +1,5 @@
-import { int, pct, yd } from '../../game/format.ts'
-import { overTime } from '../../game/resolve.ts'
 import type { TreeDef } from '../../talents/types.ts'
-import { apply, buff, cooldown, grant, heal, hot, more, plus, proc, restoreShare, shield, talent, zone } from '../authoring.ts'
+import { apply,buff,cooldown,grant,heal,hot,more,plus,proc,restoreShare,shield,talent,zone } from '../authoring.ts'
 
 // The healer's role abilities: three of these six go in the right trigger and bumper slots.
 // Each tree's "heals more" talent aims at a family (direct heals, chain heals, zones, HoTs…), so a
@@ -31,10 +29,9 @@ export const mend: TreeDef = {
     castTime: 2,
     range: 40,
     effects: [heal(MEND)],
-    text: (a) => {
-      const echo = a.effects[1] ? ` Then heals the next most injured ally for ${int(a.effects[1].amount)}.` : ''
-      return `Heals the lowest-health ally within ${yd(a.range)} yd for ${int(a.effects[0].amount)}.${echo}`
-    },
+    text:
+      'Heals the lowest-health ally within {yd(range)} yd for {int(e0.amount)}.{if e1} Then heals the ' +
+      'next most injured ally for {int(e1.amount)}.{end}',
   },
   talents: [
     talent({
@@ -164,14 +161,11 @@ export const chainHeal: TreeDef = {
     cooldown: 6,
     range: 40,
     effects: [{ type: 'chain', amount: 1900, bounces: 2, falloff: 25, radius: 12, target: 'lowest', tags: ['chain'] }],
-    text: (a) => {
-      const e = a.effects[0]
-      const web = e.hotJumps > 0 ? ' Then it jumps on to every ally with your heal-over-time effect.' : ''
-      return (
-        `Heals the lowest-health ally within ${yd(a.range)} yd for ${int(e.amount)}, then jumps to the next most ` +
-        `injured ally within ${yd(e.radius)} yd, up to ${e.bounces} times. Each jump heals ${pct(e.falloff)}% less.${web}`
-      )
-    },
+    text:
+      'Heals the lowest-health ally within {yd(range)} yd for {int(e0.amount)}, then jumps to the next ' +
+      'most injured ally within {yd(e0.radius)} yd, up to {e0.bounces} times. Each jump heals ' +
+      '{pct(e0.falloff)}% less.{if e0.hotJumps > 0} Then it jumps on to every ally with your ' +
+      'heal-over-time effect.{end}',
   },
   talents: [
     talent({
@@ -280,14 +274,10 @@ export const healingRain: TreeDef = {
     range: 40,
     // Rains can overlap: an ally under two is healed by both.
     effects: [zone(220, 10, 1, 12, 'lowest')],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Rains light around the lowest-health ally within ${yd(a.range)} yd. Every ally within ${yd(e.radius)} yd of it ` +
-        `is healed for ${overTime(e)}. Rains can overlap.` +
-        (e.follow ? ' The rain follows that ally.' : '')
-      )
-    },
+    text:
+      'Rains light around the lowest-health ally within {yd(range)} yd. Every ally within ' +
+      '{yd(e0.radius)} yd of it is healed for {overTime(e0)}. Rains can overlap.{if e0.follow} The ' +
+      'rain follows that ally.{end}',
   },
   talents: [
     talent({
@@ -408,11 +398,9 @@ export const renew: TreeDef = {
     cost: 120,
     range: 40,
     effects: [hot(150, 18, 1, 'lowest-missing')],
-    text: (a) => {
-      const e = a.effects[0]
-      const who = e.copies > 1 ? `who has fewer than ${e.copies} of your Renews` : "who doesn't have Renew"
-      return `Heals the lowest-health ally within ${yd(a.range)} yd ${who} for ${overTime(e)}.`
-    },
+    text:
+      'Heals the lowest-health ally within {yd(range)} yd {if e0.copies > 1}who has fewer than ' +
+      "{e0.copies} of your Renews{else}who doesn't have Renew{end} for {overTime(e0)}.",
   },
   talents: [
     talent({
@@ -522,13 +510,10 @@ export const bloom: TreeDef = {
     cooldown: 8,
     range: 40,
     effects: [{ type: 'bloom', amount: 900, extraCost: 30, target: 'all' }],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Heals every ally within ${yd(a.range)} yd who has one of your heal-over-time effects or stands in one of ` +
-        `your zones for ${int(e.amount)}. Costs ${int(e.extraCost)} more ${a.resource} for each ally healed, most injured first.`
-      )
-    },
+    text:
+      'Heals every ally within {yd(range)} yd who has one of your heal-over-time effects or stands in ' +
+      'one of your zones for {int(e0.amount)}. Costs {int(e0.extraCost)} more {resource} for each ally ' +
+      'healed, most injured first.',
   },
   talents: [
     talent({
@@ -633,15 +618,11 @@ export const conduit: TreeDef = {
     range: 40,
     passive: { on: 'hit', match: 'main-attack' },
     effects: [{ type: 'chain', amount: 250, bounces: 0, falloff: 20, radius: 10, target: 'lowest', tags: ['chain'] }],
-    text: (a) => {
-      const e = a.effects[0]
-      const who = e.targets > 1 ? `the ${e.targets} lowest-health allies` : 'the lowest-health ally'
-      const jumps =
-        e.bounces > 0
-          ? ` It then jumps up to ${e.bounces} times to allies within ${yd(e.radius)} yd, ${pct(e.falloff)}% less each jump.`
-          : ''
-      return `Passive. Whenever your main attack hits, ${who} within ${yd(a.range)} yd is healed for ${int(e.amount)}.${jumps}`
-    },
+    text:
+      'Passive. Whenever your main attack hits, {if e0.targets > 1}the {e0.targets} lowest-health ' +
+      'allies{else}the lowest-health ally{end} within {yd(range)} yd is healed for ' +
+      '{int(e0.amount)}.{if e0.bounces > 0} It then jumps up to {e0.bounces} times to allies within ' +
+      '{yd(e0.radius)} yd, {pct(e0.falloff)}% less each jump.{end}',
   },
   talents: [
     talent({

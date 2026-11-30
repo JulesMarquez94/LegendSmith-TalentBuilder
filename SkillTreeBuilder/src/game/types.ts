@@ -609,8 +609,11 @@ export interface AbilitySpec {
   /** For an artifact whose resource is minions: what each one does (one minion per point of resource). */
   minion?: EffectSpec
   effects: EffectSpec[]
-  /** Card text with the live numbers. */
-  text: (a: ResolvedAbility) => string
+  /**
+   * Card text as a template, filled in with the live numbers (game/template.ts has the words): the game writes
+   * the same card from it, so it must stay a template, not code.
+   */
+  text: string
 }
 
 export interface Conditional {

@@ -1,6 +1,5 @@
-import { int, yd } from '../../game/format.ts'
-import type { ArtifactDef, TreeDef } from '../../talents/types.ts'
-import { apply, buff, dot, more, plus, proc, restore, stat, talent } from '../authoring.ts'
+import type { ArtifactDef,TreeDef } from '../../talents/types.ts'
+import { apply,buff,dot,more,plus,proc,restore,stat,talent } from '../authoring.ts'
 
 // The Fire Staff: the ranged caster's artifact, on mana. Mana starts empty and regenerates only in
 // combat, so every fight opens with Fireballs. Most of the mana comes from that regeneration; each
@@ -49,9 +48,9 @@ const tree: TreeDef = {
     range: 40,
     // 0.2 of a point: 20 mana.
     effects: [{ type: 'damage', amount: 330 }, { type: 'restore', restore: 0.2 }],
-    text: (a) =>
-      `Hurl a ball of fire at the enemy nearest your crosshair within ${yd(a.range)} yd for ` +
-      `${int(a.effects[0].amount)} damage. Restores ${int(a.effects[1].restore)} mana.`,
+    text:
+      'Hurl a ball of fire at the enemy nearest your crosshair within {yd(range)} yd for ' +
+      '{int(e0.amount)} damage. Restores {int(e1.restore)} mana.',
   },
 
   talents: [

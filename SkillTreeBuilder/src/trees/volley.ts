@@ -1,6 +1,5 @@
-import { pct, sec } from '../game/format.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { buff, cooldown, more, plus, proc, selfBuff, talent } from './authoring.ts'
+import { buff,cooldown,more,plus,proc,selfBuff,talent } from './authoring.ts'
 
 // Volley (Jules, 29 Nov 2026, replacing the bow's splash buff): free, off the global cooldown, on an 8 sec
 // cooldown. Your next single-target ranged spell (Jules: ranged abilities only), the main attack included, also hits the two enemies nearest its
@@ -46,15 +45,10 @@ export const volley: TreeDef = {
         mods: [plus('targets', SPELL, 2), more('cost', SPELL, 100)],
       }),
     ],
-    text: (a) => {
-      const e = a.effects[0]
-      const extra = e.buff?.mods?.find((m) => m.key === 'targets')?.add ?? 2
-      const dearer = e.buff?.mods?.find((m) => m.key === 'cost')?.pct ?? 100
-      return (
-        `Your next single-target ranged spell within ${sec(e.duration)} sec, your main attack included, also hits the ${extra} ` +
-        `enemies nearest its target (within 8 yd of it), but costs ${pct(dearer)}% more. Free, off the global cooldown.`
-      )
-    },
+    text:
+      'Your next single-target ranged spell within {sec(e0.duration)} sec, your main attack included, ' +
+      'also hits the {e0.buff.mods.targets.add ?? 2} enemies nearest its target (within 8 yd of it), ' +
+      'but costs {pct(e0.buff.mods.cost.pct ?? 100)}% more. Free, off the global cooldown.',
   },
   talents: [
     // Row 1

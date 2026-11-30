@@ -36,7 +36,7 @@ export const PACING_SPELL: TreeDef = {
   talents: [],
   ability: { name: 'Three-point spell', castTime: 'Instant', range: '40 range', description: 'Costs 3 points.' },
   // A restore of nothing: with no effects at all, the arena would take it for an aura.
-  spec: { cost: 3, castTime: 0, range: 40, effects: [{ type: 'restore', restore: 0 }], text: () => 'Costs 3 points.' },
+  spec: { cost: 3, castTime: 0, range: 40, effects: [{ type: 'restore', restore: 0 }], text: 'Costs 3 points.' },
 }
 
 export interface Pacing {

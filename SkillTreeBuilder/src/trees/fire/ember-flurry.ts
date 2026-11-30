@@ -1,6 +1,5 @@
-import { counted, int, pct, sec, yd } from '../../game/format.ts'
 import type { TreeDef } from '../../talents/types.ts'
-import { apply, buff, damage, dot, more, plus, proc, talent } from '../authoring.ts'
+import { apply,buff,damage,dot,more,plus,proc,talent } from '../authoring.ts'
 
 // Ember Flurry (Jules, 29 Nov 2026; the game's "Fire Beam"): a channel that throws a small fireball at the
 // enemy nearest your crosshair every 0.25 sec. Like every channel it has no set length: it drains your
@@ -46,15 +45,11 @@ export const emberFlurry: TreeDef = {
     channel: 0.25,
     range: 40,
     effects: [{ type: 'damage', amount: 240, tags: ['ember'] }],
-    text: (a) => {
-      const e = a.effects[0]
-      const splash = e.splash > 0 ? ` ${pct(e.splash)}% of each splashes onto every other enemy within 8 yd.` : ''
-      return (
-        `Channel: throws a fireball at the enemy nearest your crosshair within ${yd(a.range)} yd every ` +
-        `${sec(a.channel)} sec, for ${int(e.amount)} damage each.${splash} Costs ${counted(a.cost, a.resource)} ` +
-        'every second, and runs until you stop it (press it again, move or use another ability) or run out.'
-      )
-    },
+    text:
+      'Channel: throws a fireball at the enemy nearest your crosshair within {yd(range)} yd every ' +
+      '{sec(channel)} sec, for {int(e0.amount)} damage each.{if e0.splash > 0} {pct(e0.splash)}% of ' +
+      'each splashes onto every other enemy within 8 yd.{end} Costs {counted(cost)} every second, and ' +
+      'runs until you stop it (press it again, move or use another ability) or run out.',
   },
 
   talents: [

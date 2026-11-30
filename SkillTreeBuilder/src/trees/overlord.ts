@@ -1,6 +1,5 @@
-import { counted, int, sec, yd } from '../game/format.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { buff, more, plus, proc, summon, talent } from './authoring.ts'
+import { buff,more,plus,proc,summon,talent } from './authoring.ts'
 
 // A spell, so any damage weapon can cast it; it pays off with minions. The Overlord is a summon of
 // its own (one at a time) that volleys everything around your target and, while it's up, makes your
@@ -31,17 +30,12 @@ export const overlord: TreeDef = {
     cooldown: 30,
     range: 40,
     effects: [summon(150, 2, 30, 1, { name: 'Overlord', radius: 6, empower: 20 })],
-    text: (a) => {
-      const e = a.effects[0]
-      const many = e.max > 1 ? `up to ${e.max} at a time` : 'only one at a time'
-      return (
-        `Summons an Overlord for ${sec(e.duration)} sec (${many}). Every ${sec(e.interval)} sec it casts Shadow Bolt ` +
-        `Volley at the enemy nearest your crosshair, hitting it and every enemy within ${yd(e.radius)} yd for ` +
-        `${int(e.amount)}. While it's up, your other minions deal ${int(e.empower)}% more damage` +
-        (e.hasten > 0 ? ` and attack ${int(e.hasten)}% faster` : '') +
-        `. Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Summons an Overlord for {sec(e0.duration)} sec ({if e0.max > 1}up to {e0.max} at a ' +
+      'time{else}only one at a time{end}). Every {sec(e0.interval)} sec it casts Shadow Bolt Volley at ' +
+      'the enemy nearest your crosshair, hitting it and every enemy within {yd(e0.radius)} yd for ' +
+      "{int(e0.amount)}. While it's up, your other minions deal {int(e0.empower)}% more " +
+      'damage{if e0.hasten > 0} and attack {int(e0.hasten)}% faster{end}. Costs {counted(cost)}.',
   },
   talents: [
     // Row 1

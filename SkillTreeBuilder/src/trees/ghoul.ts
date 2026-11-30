@@ -1,6 +1,5 @@
-import { counted, int, sec } from '../game/format.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { more, plus, proc, summon, talent } from './authoring.ts'
+import { more,plus,proc,summon,talent } from './authoring.ts'
 
 // A spell, so every damage weapon can raise ghouls. Ghouls are minions of their own: they fight for a
 // while and then fall, unlike the summoning book's imps, which are its resource. "Your minions" talents
@@ -34,14 +33,10 @@ export const raiseGhoul: TreeDef = {
     castTime: 2,
     range: 20,
     effects: [summon(150, ATTACK_EVERY, 24, 3, { name: 'Ghoul' })],
-    text: (a) => {
-      const e = a.effects[0]
-      return (
-        `Raises a ghoul that claws the enemy nearest your crosshair for ${int(e.amount)} damage every ` +
-        `${sec(e.interval)} sec for ${sec(e.duration)} sec. Up to ${e.max} at once: another replaces the oldest. ` +
-        `Costs ${counted(a.cost, a.resource)}.`
-      )
-    },
+    text:
+      'Raises a ghoul that claws the enemy nearest your crosshair for {int(e0.amount)} damage every ' +
+      '{sec(e0.interval)} sec for {sec(e0.duration)} sec. Up to {e0.max} at once: another replaces the ' +
+      'oldest. Costs {counted(cost)}.',
   },
   talents: [
     talent({

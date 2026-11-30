@@ -1,7 +1,6 @@
-import { statValue } from '../game/format.ts'
-import type { CharStat, CharStats, ResolvedAbility } from '../game/types.ts'
+import type { CharStats } from '../game/types.ts'
 import type { TreeDef } from '../talents/types.ts'
-import { aura, buff, cooldown, group, more, plus, proc, stat, talent } from './authoring.ts'
+import { aura,buff,cooldown,group,more,plus,proc,stat,talent } from './authoring.ts'
 
 // Group buffs, for the buff slot: one per character, chosen by role. Each is passive and gives you
 // and everyone in your group its stats. Most talents add group stats (the buff's own, plus one
@@ -13,8 +12,6 @@ const healerBuff = { ...groupBuff, role: 'healer' } as const
 const damageBuff = { ...groupBuff, role: 'damage' } as const
 const tankBuff = { ...groupBuff, role: 'tank' } as const
 
-/** The aura's own value for a stat, with its unit: "8%". */
-const auraValue = (a: ResolvedAbility, s: CharStat) => statValue(s, a.effects[0].stats?.[s] ?? 0)
 
 /** A short buff on you and your whole group, for procs. */
 const rally = (id: string, name: string, duration: number, stats: Partial<CharStats>) =>
@@ -34,7 +31,7 @@ export const vitalityAura: TreeDef = {
   },
   spec: {
     effects: [aura({ healthPct: 8 })],
-    text: (a) => `Passive. You and your group have ${auraValue(a, 'healthPct')} more maximum health.`,
+    text: 'Passive. You and your group have {pct(e0.stats.healthPct ?? 0)}% more maximum health.',
   },
   talents: [
     // Row 1
@@ -108,7 +105,7 @@ export const mendingGrace: TreeDef = {
   },
   spec: {
     effects: [aura({ healingTaken: 8 })],
-    text: (a) => `Passive. You and your group receive ${auraValue(a, 'healingTaken')} more healing.`,
+    text: 'Passive. You and your group receive {pct(e0.stats.healingTaken ?? 0)}% more healing.',
   },
   talents: [
     // Row 1
@@ -179,7 +176,7 @@ export const warCadence: TreeDef = {
   },
   spec: {
     effects: [aura({ haste: 5 })],
-    text: (a) => `Passive. You and your group have +${auraValue(a, 'haste')} haste.`,
+    text: 'Passive. You and your group have +{pct(e0.stats.haste ?? 0)}% haste.',
   },
   talents: [
     // Row 1
@@ -250,7 +247,7 @@ export const keenEdge: TreeDef = {
   },
   spec: {
     effects: [aura({ crit: 5 })],
-    text: (a) => `Passive. You and your group have +${auraValue(a, 'crit')} critical chance.`,
+    text: 'Passive. You and your group have +{pct(e0.stats.crit ?? 0)}% critical chance.',
   },
   talents: [
     // Row 1
@@ -322,8 +319,9 @@ export const sharpenedWill: TreeDef = {
   spec: {
     // Power only comes from level and gear: this is Damage, a multiplier of its own.
     effects: [aura({ damageDone: 6 })],
-    text: (a) =>
-      `Passive. You and your group deal ${auraValue(a, 'damageDone')} more damage: every hit lands harder.`,
+    text:
+      'Passive. You and your group deal {pct(e0.stats.damageDone ?? 0)}% more damage: every hit lands ' +
+      'harder.',
   },
   talents: [
     // Row 1
@@ -394,7 +392,7 @@ export const stoneskin: TreeDef = {
   },
   spec: {
     effects: [aura({ damageReduction: 5 })],
-    text: (a) => `Passive. You and your group take ${auraValue(a, 'damageReduction')} less damage.`,
+    text: 'Passive. You and your group take {pct(e0.stats.damageReduction ?? 0)}% less damage.',
   },
   talents: [
     // Row 1
@@ -465,7 +463,9 @@ export const evasionDrill: TreeDef = {
   },
   spec: {
     effects: [aura({ dodge: 4 })],
-    text: (a) => `Passive. You and your group have +${auraValue(a, 'dodge')} dodge: the chance to avoid a hit completely.`,
+    text:
+      'Passive. You and your group have +{pct(e0.stats.dodge ?? 0)}% dodge: the chance to avoid a hit ' +
+      'completely.',
   },
   talents: [
     // Row 1
@@ -536,7 +536,7 @@ export const forcedMarch: TreeDef = {
   },
   spec: {
     effects: [aura({ speed: 10 })],
-    text: (a) => `Passive. You and your group move ${auraValue(a, 'speed')} faster.`,
+    text: 'Passive. You and your group move {pct(e0.stats.speed ?? 0)}% faster.',
   },
   talents: [
     // Row 1
