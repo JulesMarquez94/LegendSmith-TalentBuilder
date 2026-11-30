@@ -365,7 +365,7 @@ resource back); the rest is Jules's list. New in the sim for it:
 Certain Ruin bonus counts the critical chance on your sheet, not Fire Sight's bonus on direct damage.
 
 **Ember Flurry** (Jules's design; the game's "Fire Beam", renamed) is the builder's first **channel**: a
-small fireball at the enemy nearest your crosshair every 0.25 sec, 200 each, for 300 mana (3 points; it was 1)
+small fireball at the enemy nearest your crosshair every 0.25 sec, 240 each, for 250 mana (2.5 points; 3 then 1 before)
 every second. A channel has **no set length**: it drains your resource every second, paid as each
 second starts, until you run out or stop it (press it again, move, or use another ability once the
 global cooldown allows), and haste makes its ticks come faster. The arena's cast bar drains with your
@@ -414,8 +414,8 @@ characters"): any damage weapon can cast them.
 
 **Channel costs** (29 Nov, Jules: "mana generation is too strong and the channels do not consume enough resource, scale it
 thinking of imps"): a channel spends points the way the book spends imps, so a full bar (10 points) lasts a burst, not a
-stance: Ember Flurry 3 points a second (about 4 sec from full), Rain of Fire 2 points a fall (about 6). Their hits grew to
-match (200 a fireball, 300 a fall). And no talent of a spell gives resource back (Fuel the Pyre, Spark Return, Fuel Line and
+stance: Ember Flurry 2.5 points a second (about 4.5 sec from full; 3 until Jules's "a bit cheaper" on 30 Nov), Rain of Fire 2
+points a fall (about 6). Their hits grew to match (240 a fireball, 300 a fall). And no talent of a spell gives resource back (Fuel the Pyre, Spark Return, Fuel Line and
 Ash Cloud became Afterburn, Hot Embers, Smouldering Wake and Searing Finish): only a weapon's own tree may.
 New in the sim for it: `channelPay`, `linger` (seconds a channel keeps ticking for free after it ends),
 a channel's cooldown starting when it ends, and a `tick` event for every channel tick (Inferno Crown).

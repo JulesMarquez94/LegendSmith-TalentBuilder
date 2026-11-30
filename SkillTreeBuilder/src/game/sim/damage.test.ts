@@ -1524,26 +1524,26 @@ describe('Ember Flurry, a channel', () => {
   }
   const buffOn = (arena: Arena, id: string) => arena.buffs.find((b) => b.id === id)
 
-  it('throws a fireball every 0.25 sec and pays 300 mana every second, with no set length', () => {
+  it('throws a fireball every 0.25 sec and pays 250 mana every second, with no set length', () => {
     const arena = ready(flurryKit())
     start(arena)
     expect(arena.cast?.channel).toBeDefined()
     expect(arena.cast?.end).toBe(Infinity)
-    expect(arena.resource).toBeCloseTo(700, 0)
+    expect(arena.resource).toBeCloseTo(750, 0)
     run(arena, 2.95)
     // A fireball at once and every 0.25 sec: 12 in 3 sec; three seconds paid.
-    expect(damageOf(arena, 'Ember Flurry')).toMatchObject({ hits: 12, damage: 12 * 200 })
-    expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(900)
+    expect(damageOf(arena, 'Ember Flurry')).toMatchObject({ hits: 12, damage: 12 * 240 })
+    expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(750)
   })
 
   it('runs until you run out of mana: a full bar lasts about 4 sec', () => {
     const arena = ready(flurryKit(), 650)
     start(arena)
     run(arena, 5)
-    // 650, with 30 a second coming back in combat, pays for two seconds; the third finds about 110.
+    // 650, with 30 a second coming back in combat, pays for two seconds; the third finds about 210.
     expect(arena.cast).toBeNull()
     expect(arena.notice?.text).toBe('Not enough mana')
-    expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(600)
+    expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(500)
   })
 
   it('stops when you press it again, move, or cast something else', () => {
@@ -1567,7 +1567,7 @@ describe('Ember Flurry, a channel', () => {
   it('throws faster with haste and Quick Flurry, and costs less with Lean Stream', () => {
     const a = flurryKit({ 'quick-flurry': 2, 'lean-stream': 2 }).slots[1]!
     expect(a.channel).toBeCloseTo(0.25 / 1.16)
-    expect(a.cost).toBeCloseTo(240)
+    expect(a.cost).toBeCloseTo(200)
   })
 
   it('grows with every fireball with Rising Inferno, and loses it all when you stop', () => {
@@ -1575,7 +1575,7 @@ describe('Ember Flurry, a channel', () => {
     start(arena)
     run(arena, 1.95)
     expect(buffOn(arena, 'rising-inferno')?.stacks).toBe(8)
-    expect(arena.current(1)!.effects[0].amount).toBeCloseTo(200 * 1.24)
+    expect(arena.current(1)!.effects[0].amount).toBeCloseTo(240 * 1.24)
     start(arena)
     expect(buffOn(arena, 'rising-inferno')).toBeUndefined()
   })
@@ -1706,7 +1706,7 @@ describe('what a channel aims at', () => {
     runAimed(arena, 1, RIGHT)
     expect(enemy(arena, 'Left').hp).toBeLessThan(1600)
     expect(enemy(arena, 'Right').hp).toBe(enemy(arena, 'Right').maxHp)
-    // 200 every 0.25 sec kills the left one in 2 sec; then the one nearest the crosshair.
+    // 240 every 0.25 sec kills the left one in under 2 sec; then the one nearest the crosshair.
     runAimed(arena, 2, RIGHT)
     // A dead add leaves the fight.
     expect(arena.enemies.some((e) => e.name === 'Left')).toBe(false)
