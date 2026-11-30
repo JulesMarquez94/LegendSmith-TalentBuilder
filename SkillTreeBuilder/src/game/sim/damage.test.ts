@@ -808,7 +808,7 @@ describe('Volley', () => {
     expect(arena.buffs.some((b) => b.id === 'volley')).toBe(true)
     expect(arena.current(1)!.cost).toBe(600)
     cast(arena, 1)
-    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 3, damage: 3 * 1800 })
+    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 3, damage: 3 * 1500 })
     expect(arena.meter.resourceSpent.get('Inferno Orb')).toBe(600)
     expect(arena.buffs.some((b) => b.id === 'volley')).toBe(false)
     // Spent: the next one is a single hit at its usual cost.
@@ -1437,12 +1437,12 @@ describe('Inferno Orb', () => {
   }
   const overheat = (arena: Arena) => arena.buffs.find((b) => b.id === 'inferno-orb:charge')?.stacks ?? 0
 
-  it('is a 4 sec cast for 300 mana on the Fire Staff that hits for 1,800', () => {
+  it('is a 4 sec cast for 300 mana on the Fire Staff that hits for 1,500', () => {
     const arena = ready(noCrits(pyroKit()))
     expect(arena.current(1)!.castTime).toBe(4)
     expect(arena.current(1)!.cost).toBe(300)
     cast(arena, 1)
-    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 1, damage: 1800 })
+    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 1, damage: 1500 })
   })
 
   it('becomes instant for a stack of Overheat every 16 direct-damage crits, one at a time, used by the cast', () => {
@@ -1472,7 +1472,7 @@ describe('Inferno Orb', () => {
   it('casts slower and hits harder with Slow Burn, and costs less with Lean Burn', () => {
     const a = pyroKit({ 'slow-burn': 2, 'lean-burn': 2 }).slots[1]!
     expect(a.castTime).toBe(5)
-    expect(a.effects[0].amount).toBeCloseTo(1800 * 1.3)
+    expect(a.effects[0].amount).toBeCloseTo(1500 * 1.3)
     expect(a.cost).toBeCloseTo(210)
   })
 
@@ -1494,7 +1494,7 @@ describe('Inferno Orb', () => {
     const a = pyroKit({ 'certain-ruin': 1 }).slots[1]!
     expect(a.effects[0].critChance).toBe(100)
     // 5% critical chance from the sheet: 5% more damage.
-    expect(a.effects[0].amount).toBeCloseTo(1800 * 1.05)
+    expect(a.effects[0].amount).toBeCloseTo(1500 * 1.05)
   })
 
   it('burns its target for 30% of the hit over 6 sec with Afterburn', () => {
@@ -1502,9 +1502,9 @@ describe('Inferno Orb', () => {
     cast(arena, 1)
     run(arena, 6.5)
     expect(damageOf(arena, 'Afterburn')?.hits).toBe(6)
-    // About 30% of the 1,800 hit (the sim's DoT ticks round a little above).
-    expect(damageOf(arena, 'Afterburn')?.damage).toBeGreaterThan(0.3 * 1800 * 0.95)
-    expect(damageOf(arena, 'Afterburn')?.damage).toBeLessThan(0.3 * 1800 * 1.15)
+    // About 30% of the 1,500 hit (the sim's DoT ticks round a little above).
+    expect(damageOf(arena, 'Afterburn')?.damage).toBeGreaterThan(0.3 * 1500 * 0.95)
+    expect(damageOf(arena, 'Afterburn')?.damage).toBeLessThan(0.3 * 1500 * 1.15)
   })
 })
 
