@@ -5,7 +5,8 @@ import { apply,buff,damage,more,plus,proc,restore,stat,talent } from '../authori
 // swings aside with parries. Wide Swing (the main attack) hits every enemy close to its target, so
 // it holds packs. Momentum starts empty and comes from swinging and from every parry, and counts in
 // tens (`unit: 10`) like fervor, so the tank abilities cost the same share of it. This is the
-// artifact's own tree, so it may talk in momentum and give it back as a flat amount.
+// artifact's own tree, so it may talk in momentum and give it back as a flat amount. Jules (1 Dec 2026): every weapon's full bar is worth the same 10 points and fills at about the same speed:
+// a swing gives 7 momentum (was 10), so a 3-point ability comes about every 6 sec of being hit by a boss.
 
 /** Wide Swing's hits, but not Riposte's: only the swing hits an area. */
 const SWING = { all: ['main-attack', 'aoe'] } as const
@@ -31,7 +32,7 @@ const tree: TreeDef = {
     tags: ['main-attack', 'melee'],
     range: 5,
     gcd: 1.5,
-    effects: [damage(220, 'target', { radius: 5 }), { type: 'restore', restore: 1 }],
+    effects: [damage(220, 'target', { radius: 5 }), { type: 'restore', restore: 0.7 }],
     text:
       'Swing at the enemy nearest your crosshair within {yd(range)} yd, hitting it and every enemy ' +
       'within {yd(e0.radius)} yd of it for {int(e0.amount)} damage. Gives {counted(e1.restore)}.',

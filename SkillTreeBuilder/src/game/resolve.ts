@@ -117,6 +117,8 @@ export interface Kit {
   resourceStart: number
   /** The resource regenerates only in combat (the Fire Staff's mana). */
   regenInCombat: boolean
+  /** How much of the resource makes one point: 10 focus, 100 mana, 2 imps. */
+  unit: number
   level: number
   /** The level's share of level 60's strength: the arena scales its fights by it. */
   levelShare: number
@@ -485,6 +487,7 @@ export function buildKit(input: BuildInput): Kit {
     role: input.artifact.role,
     resourceStart: input.artifact.resourceStart ?? character.stats.maxResource,
     regenInCombat: input.artifact.regenInCombat ?? false,
+    unit: input.artifact.unit ?? 1,
     level: input.level ?? MAX_LEVEL,
     levelShare: levelShare(input.level ?? MAX_LEVEL),
     character,

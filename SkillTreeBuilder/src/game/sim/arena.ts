@@ -218,12 +218,12 @@ export interface Curse {
   depth: number
 }
 
-/** One of your minions. Each point of a minion resource is one of these. */
+/** One of your minions. Each unit of a minion resource is one of these (2 imps to a point on the Tome). */
 export interface Imp {
   id: number
   angle: number
   nextAttack: number
-  /** When it leaves. Spells sacrifice the imp with the least time left first. */
+  /** When it leaves (never, for the Tome's imps). Spells sacrifice the imp with the least time left first. */
   endsAt: number
 }
 
@@ -442,6 +442,8 @@ export class Arena {
   /** The artifact's resource: mana, imps, combo points. */
   resource: number
   imps: Imp[] = []
+  /** Imps gone since the last whole point of them fell (see `removeImp`). */
+  private impsFallen = 0
   summons: Summon[] = []
   zones: Zone[] = []
   hazards: Hazard[] = []
@@ -1263,8 +1265,8 @@ export class Arena {
     if (!opts.fixed) {
       let bonus = 0
       for (const c of e.conditionals) bonus += this.enemyBonus(c, enemy, ctx)
-      // Minion power: more damage for each minion you command.
-      amount *= (1 + bonus / 100) * (1 + (this.stats().minionPower * (this.imps.length + this.summons.length)) / 100)
+      // Minion power: more damage for each minion you command (imps count by the point: 2 imps are one).
+      amount *= (1 + bonus / 100) * (1 + (this.stats().minionPower * (this.impPoints() + this.summons.length)) / 100)
       // An Overlord's presence: more damage for every other minion.
       if (e.family === 'minion' && e.empower <= 0) amount *= 1 + this.lordSum('empower') / 100
       crit = this.decks.draw(`crit:${e.key}`, e.critChance)
@@ -1929,7 +1931,7 @@ export class Arena {
     if (when.stacksOf) {
       n = enemy.dots.filter((d) => matches(when.stacksOf!, d.effect.tags)).reduce((sum, d) => sum + this.liveStacks(d), 0)
     }
-    if (when.perMinion) n = this.imps.length + this.summons.filter((x) => x.effect.empower <= 0).length
+    if (when.perMinion) n = this.impPoints() + this.summons.filter((x) => x.effect.empower <= 0).length
     return c.pct * n
   }
 
@@ -2179,7 +2181,18 @@ export class Arena {
   private removeImp(imp: Imp) {
     this.imps = this.imps.filter((x) => x !== imp)
     this.ring(this.impPos(imp), 1.2, '#ff8a5c')
-    this.minionFell()
+    // Imps count by the point toward everything that counts fallen minions: with 2 imps to a point,
+    // every second imp that goes is one fallen minion.
+    this.impsFallen += 1 / this.kit.unit
+    while (this.impsFallen >= 1 - 1e-9) {
+      this.impsFallen -= 1
+      this.minionFell()
+    }
+  }
+
+  /** Your imps counted by the point (2 imps to a point on the Tome of Summoning), for per-minion bonuses. */
+  private impPoints() {
+    return this.imps.length / this.kit.unit
   }
 
   /** Your Overlords: summons whose presence empowers your other minions. */

@@ -1,10 +1,15 @@
 import type { BuffSpec,CharStats } from '../../game/types.ts'
 import type { ArtifactDef,TreeDef } from '../../talents/types.ts'
-import { buff,more,plus,proc,restore,stat,talent } from '../authoring.ts'
+import { apply,buff,damage,more,plus,proc,restore,stat,talent } from '../authoring.ts'
 
-// The summoner's artifact. Its resource is imps: the main attack, a 2 sec cast, summons one for
-// 14 sec, every imp attacks your target on its own, and the book's spells are paid for by
-// sacrificing imps, the ones with the least time left first.
+// The summoner's artifact. Its resource is imps: the main attack, a 1.7 sec cast, summons two, every imp
+// attacks your target on its own, and the book's spells are paid for by sacrificing imps. Jules (1 Dec
+// 2026): imps never leave on their own, they come two at a time, and a full bar is worth the same as
+// any other weapon's: imps count in twos (`unit: 2`), so the bar is 20 imps = 10 points and a 3-point
+// spell sacrifices 6. Each imp throws a firebolt for 30 every 3 sec (the old one-a-point imps: 40 every
+// 1.5 sec); a new imp's first firebolt comes quickly, so this keeps the imps' damage where it was (about
+// 50 a second when you spend as you go). Summon Imp casts in 1.7 sec, so a 3-point spell comes about
+// every 6 sec, like every other weapon's.
 
 /** Dark Bargain's buffs: each sacrificed imp gives one of them at random, for this long. */
 const BARGAIN_SECONDS = 10
@@ -29,31 +34,33 @@ const tree: TreeDef = {
 
   ability: {
     name: 'Summon Imp',
-    castTime: '2 sec cast',
+    castTime: '1.7 sec cast',
     range: 'Self',
-    description: 'Summon an imp that fights for you for 14 sec. Your spells sacrifice imps.',
+    description: 'Summon 2 imps that fight for you until your spells sacrifice them.',
   },
   spec: {
     tags: ['main-attack', 'summon'],
-    castTime: 2,
+    castTime: 1.7,
     effects: [{ type: 'restore', restore: 1, name: 'Summon Imp' }],
-    minion: { type: 'minion', name: 'Imp', amount: 40, interval: 1.5, duration: 14, target: 'target', tags: ['imp'] },
+    // No duration: imps stay until a spell sacrifices them.
+    minion: { type: 'minion', name: 'Imp', amount: 30, interval: 3, target: 'target', tags: ['imp'] },
     text:
-      'Summon an imp for {sec(minion.duration)} sec. Each imp hurls a firebolt at the enemy nearest ' +
-      'your crosshair for {int(minion.amount)} damage every {sec(minion.interval)} sec. Your spells ' +
-      'sacrifice imps to pay for themselves, the ones with the least time left first.',
+      'Summon {counted(e0.restore)}. Each imp hurls a firebolt at the enemy nearest your crosshair for ' +
+      '{int(minion.amount)} damage every {sec(minion.interval)} sec, and stays until one of your spells ' +
+      'sacrifices it: spells sacrifice 2 imps for each point they cost.',
   },
 
   talents: [
     // Row 1
+    // Was Lasting Pact (imps stay longer) until imps stopped leaving on their own.
     talent({
-      id: 'lasting-pact',
-      name: 'Lasting Pact',
+      id: 'infernal-pact',
+      name: 'Infernal Pact',
       row: 0,
       col: 0,
-      per: [5, 10],
-      text: 'Your imps stay {} sec longer.',
-      does: (v) => [plus('duration', 'imp', v)],
+      per: [10, 20],
+      text: 'Your imps’ firebolts deal {}% more damage.',
+      does: (v) => [more('amount', 'imp', v)],
     }),
     talent({
       id: 'infernal-haste',
@@ -75,15 +82,16 @@ const tree: TreeDef = {
     }),
 
     // Row 2
+    // Was "add 1 sec to every imp" until imps stopped leaving on their own.
     talent({
       id: 'bloodbound',
       name: 'Bloodbound',
       row: 1,
       col: 0,
-      requires: 'lasting-pact',
-      per: [2, 4],
-      text: 'Your damage has a {}% chance to add 1 sec to every imp you command.',
-      does: (v) => [proc('hit', 'damage', [{ do: 'extendImps', seconds: 1 }], { chance: v })],
+      requires: 'infernal-pact',
+      per: [10, 20],
+      text: 'Each imp you sacrifice hurls a last firebolt at the enemy nearest your crosshair for {} damage.',
+      does: (v) => [proc('sacrifice', 'sacrifice', [apply(damage(v, 'target', { name: 'Bloodbound' }))])],
     }),
     talent({
       id: 'frenzied-imps',
@@ -126,8 +134,8 @@ const tree: TreeDef = {
       col: 1,
       requires: 'frenzied-imps',
       per: [2, 4],
-      text: "Your imps' attacks have a {}% chance to summon another imp, at most once every 15 sec.",
-      does: (v) => [proc('hit', 'imp', [restore(1)], { chance: v, cooldown: 15 })],
+      text: "Your imps' attacks have a {}% chance to summon 2 more imps, at most once every 15 sec.",
+      does: (v) => [proc('hit', 'imp', [restore(2)], { chance: v, cooldown: 15 })],
     }),
     talent({
       id: 'stubborn-imps',
@@ -147,17 +155,18 @@ const tree: TreeDef = {
       col: 2,
       requires: 'stubborn-imps',
       text:
-        `Every imp you sacrifice gives you, at random, +1% haste, +1% critical chance, +2% echo or +0.5% minion ` +
-        `power for ${BARGAIN_SECONDS} sec. Each stacks, but a new stack doesn’t refresh its timer.`,
+        `Every imp you sacrifice gives you, at random, +0.5% haste, +0.5% critical chance, +1% echo or +0.25% ` +
+        `minion power for ${BARGAIN_SECONDS} sec. Each stacks, but a new stack doesn’t refresh its timer.`,
       does: () => [
         proc('sacrifice', 'sacrifice', [
           {
             do: 'oneOf',
             actions: [
-              buff(bargain('haste', 'Haste', { haste: 1 })),
-              buff(bargain('crit', 'Critical', { crit: 1 })),
-              buff(bargain('echo', 'Echo', { echo: 2 })),
-              buff(bargain('minion-power', 'Minion power', { minionPower: 0.5 })),
+              // Half of what they gave when an imp was a whole point: twice as many imps go now.
+              buff(bargain('haste', 'Haste', { haste: 0.5 })),
+              buff(bargain('crit', 'Critical', { crit: 0.5 })),
+              buff(bargain('echo', 'Echo', { echo: 1 })),
+              buff(bargain('minion-power', 'Minion power', { minionPower: 0.25 })),
             ],
           },
         ]),
@@ -169,8 +178,8 @@ const tree: TreeDef = {
       row: 3,
       col: 3,
       requires: 'quick-invocation',
-      text: 'Every sixth Summon Imp summons 2 imps instead of 1.',
-      does: () => [proc('cast', 'main-attack', [restore(1)], { every: 6 })],
+      text: 'Every sixth Summon Imp summons 4 imps instead of 2.',
+      does: () => [proc('cast', 'main-attack', [restore(2)], { every: 6 })],
     }),
   ],
 }
@@ -183,8 +192,10 @@ export const tomeOfSummoning: ArtifactDef = {
   reach: 'ranged',
   resource: 'Imps',
   resourceStart: 0,
+  // Imps count in twos: 20 imps make the same 10 points as any other weapon's full bar.
+  unit: 2,
   traits: ['book'],
-  stats: { maxResource: 15, resourceRegen: 0 },
-  description: 'Damage. Summon imps that fight for you for 14 sec, then sacrifice them to pay for your spells.',
+  stats: { maxResource: 20, resourceRegen: 0 },
+  description: 'Damage. Summon imps two at a time; they fight for you until you sacrifice them to pay for your spells.',
   tree,
 }

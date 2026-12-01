@@ -29,6 +29,8 @@ const noCrits = (kit: Kit): Kit => {
 
 const book = artifact('tome-of-summoning')
 const daggers = artifact('twin-daggers')
+/** Imps to a point on the book (1 Dec 2026): its costs, in points, are paid in twice as many imps. */
+const IMPS = 2
 
 describe('the summoning book', () => {
   it('summons imps as its resource, and each imp attacks on its own', () => {
@@ -36,7 +38,8 @@ describe('the summoning book', () => {
     expect(arena.resource).toBe(0)
     cast(arena, 0)
     cast(arena, 0)
-    expect(arena.imps).toHaveLength(2)
+    // Two imps a summon.
+    expect(arena.imps).toHaveLength(4)
     run(arena, 3)
     expect(damageOf(arena, 'Imp')?.hits).toBeGreaterThanOrEqual(3)
   })
@@ -46,8 +49,8 @@ describe('the summoning book', () => {
     arena.press(1)
     arena.step(DT)
     expect(arena.notice?.text).toBe('Not enough imps')
-    // Festering Rot costs 3.
-    arena.resource = 3
+    // Festering Rot costs 3 points: 6 imps.
+    arena.resource = 3 * IMPS
     cast(arena, 1)
     expect(arena.imps).toHaveLength(0)
   })
@@ -68,49 +71,48 @@ describe('the summoning book', () => {
     run(arena, 1)
     cast(arena, 1)
     run(arena, 1)
-    arena.resource = 5
+    arena.resource = 5 * IMPS
     cast(arena, 2)
     // Pox and Blight on the big dummy: 550 for each.
     expect(damageOf(arena, 'Harvest')).toMatchObject({ hits: 1, damage: 1100 })
   })
 
-  it('lets you command up to 15 imps', () => {
+  it('lets you command up to 20 imps: 10 points, like any full bar', () => {
     const arena = new Arena(kitFor(book, [null, null, null, null, null, null]), DUMMIES, { seed: 1 })
-    arena.resource = 15
+    arena.resource = 20
     cast(arena, 0)
-    expect(arena.imps).toHaveLength(15)
+    expect(arena.imps).toHaveLength(20)
     expect(arena.notice?.text).toBe('You command as many imps as you can')
   })
 
-  it('summons each imp for 14 sec, in a 2 sec cast', () => {
+  it('summons 2 imps in a 1.7 sec cast, and they never leave on their own', () => {
     const arena = new Arena(kitFor(book, [null, null, null, null, null, null]), DUMMIES, { seed: 1 })
     arena.press(0)
-    run(arena, 1.9)
+    run(arena, 1.6)
     expect(arena.imps).toHaveLength(0)
     run(arena, 0.2)
-    expect(arena.imps).toHaveLength(1)
-    run(arena, 13.8)
-    expect(arena.imps).toHaveLength(1)
-    run(arena, 0.3)
-    expect(arena.imps).toHaveLength(0)
-    expect(arena.resource).toBe(0)
+    expect(arena.imps).toHaveLength(2)
+    run(arena, 120)
+    expect(arena.imps).toHaveLength(2)
+    expect(arena.resource).toBe(2)
   })
 
   it('sacrifices the imp with the least time left first', () => {
     const arena = new Arena(kitFor(book, ['festering-rot', null, null, null, null, null]), DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 4
+    arena.resource = 7
     run(arena, 0.1)
-    // Four imps, each with a second more left than the one before; Festering Rot costs 3.
+    // Seven imps, each with a second more left than the one before; Festering Rot costs 6. The book's
+    // imps never leave on their own (they all go at Infinity), but the rule stays for minions that do.
     arena.imps.forEach((imp, i) => (imp.endsAt = arena.time + 10 + i))
-    const newest = arena.imps[3]
+    const newest = arena.imps[6]
     cast(arena, 1)
     expect(arena.imps).toEqual([newest])
   })
 
   it('has no cooldown on Harvest: only imps limit it', () => {
     const arena = new Arena(kitFor(book, ['plague', 'harvest', null, null, null, null]), DUMMIES, { seed: 1 })
-    arena.resource = 10
+    arena.resource = 10 * IMPS
     cast(arena, 1)
     run(arena, 1)
     cast(arena, 2)
@@ -122,7 +124,7 @@ describe('the summoning book', () => {
 
   it('keeps every Festering Rot stack on its own timer', () => {
     const arena = new Arena(noCrits(kitFor(book, ['festering-rot', null, null, null, null, null])), DUMMIES, { seed: 1 })
-    arena.resource = 9
+    arena.resource = 9 * IMPS
     cast(arena, 1)
     run(arena, 5)
     cast(arena, 1)
@@ -136,8 +138,8 @@ describe('the summoning book', () => {
 
   it('gives every enemy inside Miasma a stack of Pox every second for 3 sec', () => {
     const arena = new Arena(kitFor(book, ['miasma', null, null, null, null, null]), DUMMIES, { seed: 1 })
-    expect(arena.kit.slots[1]).toMatchObject({ cost: 5, cooldown: 30, castTime: 0 })
-    arena.resource = 5
+    expect(arena.kit.slots[1]).toMatchObject({ cost: 5 * IMPS, cooldown: 30, castTime: 0 })
+    arena.resource = 5 * IMPS
     cast(arena, 1)
     run(arena, 4)
     // The big dummy and the small ones around it are within 8 yd: three stacks each, 18 sec apiece.
@@ -159,9 +161,10 @@ describe('the daggers', () => {
   it('build combo points with strikes and spend them in steps of the cost', () => {
     const arena = new Arena(noCrits(kitFor(daggers, ['eviscerate', null, null, null, null, null])), DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 16 }
+    // Quick Strike's global cooldown is 1.5 sec.
     for (let i = 0; i < 5; i++) {
       cast(arena, 0)
-      run(arena, 1)
+      run(arena, 1.5)
     }
     expect(arena.resource).toBe(5)
     // Eviscerate costs 2: with 5 points it pays two steps (4 points), keeps 1, and hits twice as hard.
@@ -177,7 +180,8 @@ describe('the daggers', () => {
       }),
     )
     const rupture = kit.slots[1]!
-    expect(rupture.combo).toEqual({ maxSteps: 4, perStep: 1.3 })
+    // 10 combo points and Bandolier's 2: six steps of 2.
+    expect(rupture.combo).toEqual({ maxSteps: 6, perStep: 1.3 })
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 16 }
     arena.resource = 6
@@ -191,9 +195,9 @@ describe('the daggers', () => {
   it('pay a plain cost on a weapon without combo points', () => {
     const arena = new Arena(noCrits(kitFor(book, ['festering-rot', null, null, null, null, null])), DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 6
+    arena.resource = 6 * IMPS
     cast(arena, 1)
-    expect(arena.resource).toBe(3)
+    expect(arena.resource).toBe(3 * IMPS)
   })
 
   it('let Doom Bolt spend all their combo points too', () => {
@@ -227,10 +231,10 @@ describe("the summoning book's tree", () => {
   }
   const moving = { move: { x: 1, y: 0 }, aim: null, held: new Set<number>() }
 
-  it('makes imps last longer and Summon Imp cast faster', () => {
-    const kit = tomeKit({ 'lasting-pact': 2, 'quick-summons': 2, 'infernal-haste': 2 })
-    expect(kit.slots[0]!.minion!.duration).toBe(24)
-    expect(kit.slots[0]!.castTime).toBeCloseTo(1.8 / 1.06)
+  it('makes imps hit harder with Infernal Pact, and Summon Imp cast faster', () => {
+    const kit = tomeKit({ 'infernal-pact': 2, 'quick-summons': 2, 'infernal-haste': 2 })
+    expect(kit.slots[0]!.minion!.amount).toBeCloseTo(36)
+    expect(kit.slots[0]!.castTime).toBeCloseTo(1.5 / 1.06)
     expect(kit.character.stats.haste).toBe(6)
   })
 
@@ -242,55 +246,60 @@ describe("the summoning book's tree", () => {
     // Instant, so it goes off even on the move, and uses the stacks up.
     arena.press(0)
     arena.step(DT, moving)
-    expect(arena.imps).toHaveLength(1)
+    expect(arena.imps).toHaveLength(2)
     expect(arena.buffs.some((b) => b.id === 'quick-invocation')).toBe(false)
   })
 
-  it('lengthens every imp on a hit with Bloodbound', () => {
-    const arena = ready(certain(tomeKit({ bloodbound: 2 })), 2)
-    run(arena, DT)
-    const before = arena.imps.map((i) => i.endsAt)
-    run(arena, 1.5)
-    // At least one imp attack landed, adding a second to both imps.
-    arena.imps.forEach((imp, i) => expect(imp.endsAt).toBeGreaterThanOrEqual(before[i] + 1))
+  it('hurls a last firebolt for every imp you sacrifice, with Bloodbound', () => {
+    const arena = ready(tomeKit({ bloodbound: 2 }, ['festering-rot', null, null, null, null, null]), 3 * IMPS)
+    cast(arena, 1)
+    // Festering Rot sacrifices 6 imps: six firebolts of 20.
+    expect(arena.imps).toHaveLength(0)
+    expect(damageOf(arena, 'Bloodbound')?.hits).toBe(6)
+    expect(damageOf(arena, 'Bloodbound')?.damage).toBeGreaterThanOrEqual(120)
   })
 
   it('summons an extra imp from an imp attack with Spawning, at most once every 15 sec', () => {
-    const arena = ready(certain(tomeKit({ spawning: 2 })), 1)
+    const arena = ready(certain(tomeKit({ spawning: 2 })), 2)
     run(arena, 1.5)
-    expect(arena.imps).toHaveLength(2)
+    // Two more imps: a point.
+    expect(arena.imps).toHaveLength(4)
     run(arena, 10)
-    expect(arena.imps).toHaveLength(2)
+    expect(arena.imps).toHaveLength(4)
   })
 
   it('spares sacrificed imps with Stubborn Imps', () => {
     const base = tomeKit({ 'stubborn-imps': 2 }, ['festering-rot', null, null, null, null, null])
     expect(base.character.stats.spareChance).toBe(4)
     const kit: Kit = { ...base, character: { ...base.character, stats: { ...base.character.stats, spareChance: 100 } } }
-    const arena = ready(kit, 3)
+    const arena = ready(kit, 3 * IMPS)
     cast(arena, 1)
-    expect(arena.resource).toBe(3)
+    expect(arena.meter.casts.get('Festering Rot')).toBe(1)
+    expect(arena.resource).toBe(3 * IMPS)
     expect(arena.meter.resourceSpent.get('Festering Rot') ?? 0).toBe(0)
   })
 
   it('gives a stacking buff for every sacrificed imp with Dark Bargain, without refreshing it', () => {
-    const arena = ready(tomeKit({ 'dark-bargain': 1 }, ['doom-bolt', null, null, null, null, null]), 6)
+    const arena = ready(tomeKit({ 'dark-bargain': 1 }, ['doom-bolt', null, null, null, null, null]), 3 * IMPS)
     cast(arena, 1)
     const bargains = arena.buffs.filter((b) => b.id.startsWith('dark-bargain'))
-    expect(bargains.reduce((n, b) => n + b.stacks, 0)).toBe(6)
+    expect(bargains.reduce((n, b) => n + b.stacks, 0)).toBe(3 * IMPS)
     const ends = new Map(bargains.map((b) => [b.id, b.endsAt]))
     run(arena, 2)
-    arena.resource = 3
+    // Doom Bolt again at once, cooldown or not: 6 more imps go.
+    arena.cooldowns.get('doom-bolt')!.charges = 1
+    arena.resource = 3 * IMPS
     cast(arena, 1)
+    expect(arena.meter.casts.get('Doom Bolt')).toBe(2)
     for (const b of arena.buffs.filter((x) => ends.has(x.id))) expect(b.endsAt).toBe(ends.get(b.id))
   })
 
-  it('summons 2 imps on every sixth Summon Imp with Twin Summons', () => {
+  it('summons 4 imps on every sixth Summon Imp with Twin Summons', () => {
     const arena = ready(tomeKit({ 'twin-summons': 1 }))
     for (let i = 0; i < 5; i++) cast(arena, 0)
-    expect(arena.imps).toHaveLength(5)
+    expect(arena.imps).toHaveLength(10)
     cast(arena, 0)
-    expect(arena.imps).toHaveLength(7)
+    expect(arena.imps).toHaveLength(14)
   })
 })
 
@@ -341,7 +350,7 @@ describe("Miasma's tree", () => {
   const ready = (kit: Kit) => {
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 15
+    arena.resource = 20
     return arena
   }
   const poxOn = (arena: Arena) => arena.boss.dots.find((d) => d.name === 'Pox')
@@ -403,7 +412,7 @@ describe("Miasma's tree", () => {
     run(arena, 10.2)
     expect(arena.zones).toHaveLength(0)
     expect(poxOn(arena)!.stacks).toHaveLength(1)
-    expect(arena.resource).toBe(15)
+    expect(arena.resource).toBe(20)
   })
 
   it('takes 0.3/0.6 sec of cooldown off on DoT ticks with Restless Fog, on every tick that procs', () => {
@@ -433,7 +442,7 @@ describe("Harvest's tree", () => {
     return { ...kit, character: { ...kit.character, stats: { ...kit.character.stats, crit: 0 } } }
   }
   /** Pox on the big dummy, the global cooldown over, and imps to spend. */
-  const plagued = (kit: Kit, imps = 15) => {
+  const plagued = (kit: Kit, imps = 20) => {
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
     cast(arena, 1)
@@ -445,9 +454,10 @@ describe("Harvest's tree", () => {
 
   it('costs 5 and is instant', () => {
     const harvest = harvestKit({}).slots[2]!
-    expect(harvest.cost).toBe(5)
+    // In points; the book pays 2 imps for each.
+    expect(harvest.cost).toBe(5 * IMPS)
     expect(harvest.castTime).toBe(0)
-    expect(harvestKit({ 'reapers-due': 1 }).slots[2]!.cost).toBe(4)
+    expect(harvestKit({ 'reapers-due': 1 }).slots[2]!.cost).toBe(4 * IMPS)
   })
 
   it('deals more for each DoT on the target with Bountiful Harvest', () => {
@@ -500,9 +510,9 @@ describe("Harvest's tree", () => {
     cast(arena, 2)
     // Pox keeps ticking, but the next free Harvest waits for the 20 sec.
     run(arena, 5)
-    expect(arena.current(2)!.cost).toBe(5)
+    expect(arena.current(2)!.cost).toBe(5 * IMPS)
     run(arena, proced + 20 - arena.time + 0.1)
-    arena.resource = 15
+    arena.resource = 20
     cast(arena, 1)
     run(arena, 1.2)
     expect(arena.current(2)!.cost).toBe(0)
@@ -556,7 +566,7 @@ describe('the bow', () => {
   it('has its own shots, and pays for shared spells in focus', () => {
     const onBow = kitFor(bow, ['aimed-shot', 'multi-shot', 'doom-bolt', null, null, null])
     expect(onBow.slots.slice(1, 4).map((a) => a!.cost)).toEqual([30, 20, 30])
-    expect(kitFor(book, ['doom-bolt', null, null, null, null, null]).slots[1]!.text).toContain('Costs at least 3 imps')
+    expect(kitFor(book, ['doom-bolt', null, null, null, null, null]).slots[1]!.text).toContain('Costs at least 6 imps')
 
     const arena = new Arena(noCrits(onBow), DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 40 }
@@ -694,10 +704,10 @@ describe('Doom Bolt', () => {
   }
 
   it('spends all you have, at least its cost, and grows with it', () => {
-    const arena = ready(doomKit('tome-of-summoning'), 9)
+    const arena = ready(doomKit('tome-of-summoning'), 9 * IMPS)
     cast(arena, 1)
     expect(arena.resource).toBe(0)
-    // 9 imps against a cost of 3: three times the damage.
+    // 18 imps against a cost of 6: three times the damage.
     expect(damageOf(arena, 'Doom Bolt')).toMatchObject({ hits: 1, damage: 6000 })
     expect(arena.use(1)).not.toBe('ok')
   })
@@ -712,7 +722,7 @@ describe('Doom Bolt', () => {
   })
 
   it('devours your DoTs on its target with Devour', () => {
-    const arena = ready(doomKit('tome-of-summoning', { hunger: 1, devour: 1 }), 3)
+    const arena = ready(doomKit('tome-of-summoning', { hunger: 1, devour: 1 }), 3 * IMPS)
     cast(arena, 2)
     run(arena, 2)
     const target = arena.enemies.find((e) => e.dots.length > 0)!
@@ -724,10 +734,10 @@ describe('Doom Bolt', () => {
 
   it('blasts around its target when it spends 3 times its cost (Cataclysm)', () => {
     const ranks = { hunger: 1, devour: 1, cataclysm: 1 }
-    const small = ready(doomKit('tome-of-summoning', ranks), 6)
+    const small = ready(doomKit('tome-of-summoning', ranks), 6 * IMPS)
     cast(small, 1)
     expect(damageOf(small, 'Cataclysm')).toBeUndefined()
-    const big = ready(doomKit('tome-of-summoning', ranks), 9)
+    const big = ready(doomKit('tome-of-summoning', ranks), 9 * IMPS)
     cast(big, 1)
     expect(damageOf(big, 'Cataclysm')?.hits).toBeGreaterThanOrEqual(3)
   })
@@ -853,7 +863,7 @@ describe('Frenzy', () => {
     const kit = kitFor(book, ['frenzy', 'festering-rot', null, null, null, null], { frenzy: { bloodrush: 1, 'feeding-frenzy': 2 } })
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 6
+    arena.resource = 6 * IMPS
     cast(arena, 1)
     expect(arena.stats().haste).toBe(18)
     run(arena, 1)
@@ -872,14 +882,14 @@ describe('Frenzy', () => {
 })
 
 describe('Carrion Curse', () => {
-  it("costs 4 imps, curses for 20 stacks and 30 sec, and lets each minion hit take one for 90 damage, until they're gone", () => {
+  it("costs 4 points (8 imps), curses for 20 stacks and 30 sec, and lets each minion hit take one for 90 damage, until they're gone", () => {
     const kit = noCrits(kitFor(book, ['carrion-curse', null, null, null, null, null]))
-    expect(kit.slots[1]).toMatchObject({ cost: 4, castTime: 0 })
+    expect(kit.slots[1]).toMatchObject({ cost: 4 * IMPS, castTime: 0 })
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 10
+    arena.resource = 20
     cast(arena, 1)
-    expect(arena.resource).toBe(6)
+    expect(arena.resource).toBe(12)
     const target = arena.enemies.find((e) => e.curses.length > 0)!
     expect(target.curses[0].stacks).toBe(20)
     expect(target.curses[0].endsAt - arena.time).toBeCloseTo(30, 0)
@@ -896,11 +906,11 @@ describe("Carrion Curse's tree", () => {
     const kit = noCrits(kitFor(book, ['carrion-curse', null, null, null, null, null], { 'carrion-curse': ranks }))
     return { ...kit, character: { ...kit.character, stats: { ...kit.character.stats, crit: 0 } } }
   }
-  /** Cursed, with 6 imps left to take the stacks. */
+  /** Cursed, with 12 imps (6 points) left to take the stacks. */
   const cursed = (kit: Kit) => {
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 10
+    arena.resource = 20
     cast(arena, 1)
     return { arena, target: arena.enemies.find((e) => e.curses.length > 0)! }
   }
@@ -939,16 +949,30 @@ describe("Carrion Curse's tree", () => {
   })
 
   it('splashes each stack with Carrion Spray, without the splash counting as stacks taken', () => {
-    const { arena } = cursed(curseKit({ 'carrion-spray': 2, 'swarming-brood': 2 }))
-    // The imp that will last longest: Swarming Brood adds 0.1 sec to it for every stack taken.
-    const imp = arena.imps.reduce((a, b) => (b.endsAt > a.endsAt ? b : a))
-    const before = imp.endsAt
+    const { arena } = cursed(curseKit({ 'carrion-spray': 2 }))
     run(arena, 3)
     const taken = damageOf(arena, 'Carrion Curse')!.hits
     const splash = damageOf(arena, 'Carrion Curse splash')!
     expect(splash.hits).toBeGreaterThan(taken)
     expect(splash.damage / splash.hits).toBeCloseTo(90 * 0.3)
-    expect(imp.endsAt - before).toBeCloseTo(0.1 * taken)
+  })
+
+  it('makes your minions last longer for every stack taken with Swarming Brood: ghouls, since imps never leave', () => {
+    const kit = noCrits(
+      kitFor(book, ['carrion-curse', 'raise-ghoul', null, null, null, null], { 'carrion-curse': { 'swarming-brood': 2 } }),
+    )
+    const arena = new Arena(kit, DUMMIES, { seed: 1 })
+    arena.player.pos = { x: 30, y: 30 }
+    arena.resource = 20
+    cast(arena, 2)
+    cast(arena, 1)
+    const ghoul = arena.summons[0]
+    const before = ghoul.endsAt
+    const takenBefore = damageOf(arena, 'Carrion Curse')?.hits ?? 0
+    run(arena, 3)
+    const taken = damageOf(arena, 'Carrion Curse')!.hits - takenBefore
+    expect(taken).toBeGreaterThan(0)
+    expect(ghoul.endsAt - before).toBeCloseTo(0.1 * taken)
   })
 
   it('gives minion power for every stack taken with Carrion Feast, up to 20 stacks', () => {
@@ -1038,7 +1062,7 @@ describe('Raise Ghoul', () => {
     expect(ghoul.fury).toBe(4)
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 3
+    arena.resource = 3 * IMPS
     cast(arena, 1)
     run(arena, 20)
     const row = damageOf(arena, 'Ghoul')!
@@ -1060,7 +1084,7 @@ describe('Raise Ghoul', () => {
     }
     const arena = new Arena(crits, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 3
+    arena.resource = 3 * IMPS
     cast(arena, 1)
     const raised = arena.time
     // Attacks at 0.5, 2.5 and 4.5 sec: three crits, half a second each.
@@ -1078,12 +1102,15 @@ describe('Raise Ghoul', () => {
     expect(ghoul).toMatchObject({ max: 5, explode: 300, explodeLeft: 60 })
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 15
-    for (let i = 0; i < 5; i++) cast(arena, 1)
+    for (let i = 0; i < 5; i++) {
+      arena.resource = 3 * IMPS
+      cast(arena, 1)
+    }
+    expect(arena.summons).toHaveLength(5)
     expect(damageOf(arena, 'Corpse Explosion')).toBeUndefined()
     // A 6th replaces the oldest, which explodes with the seconds it had left shared out.
     const oldest = arena.summons[0]
-    arena.resource = 3
+    arena.resource = 3 * IMPS
     arena.press(1)
     arena.step(DT)
     while (arena.summons.includes(oldest)) arena.step(DT)
@@ -1124,26 +1151,26 @@ describe('Overlord', () => {
     const kit = noCrits(kitFor(book, slots, { overlord: ranks, 'blood-frenzy': {} }))
     return { ...kit, character: { ...kit.character, stats: { ...kit.character.stats, crit: 0 } } }
   }
-  /** The Overlord up, with 6 imps fighting beside it. */
+  /** The Overlord up, with 12 imps (6 points) fighting beside it. */
   const summoned = (kit: Kit) => {
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 10
+    arena.resource = 20
     cast(arena, 1)
     return arena
   }
   const lordsOf = (arena: Arena) => arena.summons.filter((s) => s.name === 'Overlord')
   const imp = (arena: Arena) => damageOf(arena, 'Imp') ?? damageOf(arena, 'Minion')!
 
-  it('costs 4 imps, lasts 30 sec on a 30 sec cooldown, and only one is up at a time', () => {
+  it('costs 4 points (8 imps), lasts 30 sec on a 30 sec cooldown, and only one is up at a time', () => {
     const kit = lordKit()
-    expect(kit.slots[1]).toMatchObject({ cost: 4, cooldown: 30, castTime: 0 })
+    expect(kit.slots[1]).toMatchObject({ cost: 4 * IMPS, cooldown: 30, castTime: 0 })
     const arena = summoned(kit)
-    expect(arena.resource).toBe(6)
+    expect(arena.resource).toBe(12)
     expect(lordsOf(arena)).toHaveLength(1)
     expect(lordsOf(arena)[0].endsAt - arena.time).toBeCloseTo(30, 0)
     arena.cooldowns.get('overlord')!.charges = 1
-    arena.resource = 10
+    arena.resource = 20
     run(arena, 1)
     cast(arena, 1)
     expect(lordsOf(arena)).toHaveLength(1)
@@ -1152,7 +1179,7 @@ describe('Overlord', () => {
   it('volleys its target and every enemy near it, and makes your imps hit 20% harder', () => {
     const bare = new Arena(lordKit(), DUMMIES, { seed: 1 })
     bare.player.pos = { x: 30, y: 30 }
-    bare.resource = 6
+    bare.resource = 12
     run(bare, 6)
     const arena = summoned(lordKit())
     run(arena, 6)
@@ -1164,27 +1191,31 @@ describe('Overlord', () => {
   })
 
   it('makes your other minions attack faster with Commanding Presence, and last longer with Dark Sustenance', () => {
-    // 12 sec: 8 attacks an imp at 1.5 sec each, 8 or 9 when 10% faster (each imp starts at its own moment).
+    // 12 sec: 4 attacks an imp at 3 sec each, 4 or 5 when 10% faster (each imp starts at its own moment).
     const plain = summoned(lordKit())
     run(plain, 12)
     const quick = summoned(lordKit({ 'commanding-presence': 2 }))
     run(quick, 12)
-    expect(imp(plain).hits).toBe(6 * 8)
+    expect(imp(plain).hits).toBe(12 * 4)
     expect(imp(quick).hits).toBeGreaterThan(imp(plain).hits)
 
-    const fed = summoned(lordKit({ 'dark-sustenance': 2 }))
-    const longest = fed.imps.reduce((a, b) => (b.endsAt > a.endsAt ? b : a))
-    const before = longest.endsAt
-    // Two volleys in 4.2 sec (half a second after it arrives, then every 2): 0.1 sec each.
-    run(fed, 4.2)
-    expect(longest.endsAt - before).toBeCloseTo(0.2)
+    // Imps never leave on their own, so Dark Sustenance keeps a ghoul up instead.
+    const fed = summoned(lordKit({ 'dark-sustenance': 2 }, [null, null, 'raise-ghoul']))
+    // Past the Overlord's global cooldown, then Raise Ghoul's 2 sec cast.
+    run(fed, 1.5)
+    cast(fed, 3)
+    const ghoul = fed.summons.find((s) => s.name !== 'Overlord')!
+    const before = ghoul.endsAt
+    // The Overlord volleys half a second after it arrives, then every 2 sec: two volleys in these 4 sec, 0.1 sec each.
+    run(fed, 4)
+    expect(ghoul.endsAt - before).toBeCloseTo(0.2)
   })
 
   it('deals more for each minion you command with Lord of the Legion', () => {
     const arena = summoned(lordKit({ 'overwhelming-power': 3, 'lord-of-the-legion': 2 }))
     run(arena, 1)
     const volley = damageOf(arena, 'Overlord')!
-    // 30% more, then 2% for each of the 6 imps.
+    // 30% more, then 2% for each minion: 12 imps count as 6, 2 to a point.
     expect(volley.damage / volley.hits).toBeCloseTo(150 * 1.3 * 1.12)
   })
 
@@ -1193,16 +1224,16 @@ describe('Overlord', () => {
     const lord = lordsOf(arena)[0]
     run(arena, 12)
     const left = lord.endsAt - arena.time
-    // 5 imps go: 2 sec each.
-    arena.resource = 1
+    // 10 imps go: 5 minions, 2 imps to a point, 2 sec each.
+    arena.resource = 2
     run(arena, 0.1)
     expect(lord.endsAt - arena.time).toBeCloseTo(left - 0.1 + 10)
     // The fifth called a meteor down.
     const meteor = damageOf(arena, 'Meteor')!
     expect(meteor.hits).toBeGreaterThan(0)
     expect(meteor.damage / meteor.hits).toBeCloseTo(1000)
-    // No cap: 10 more go, 20 sec more, past its full 30.
-    arena.resource = 10
+    // No cap: 10 more go (20 imps), 20 sec more, past its full 30.
+    arena.resource = 20
     run(arena, 0.1)
     const now = lord.endsAt - arena.time
     arena.resource = 0
@@ -1251,21 +1282,21 @@ describe("Festering Rot's tree", () => {
   const rotting = (kit: Kit) => {
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
-    arena.resource = 15
+    arena.resource = 20
     cast(arena, 1)
     return arena
   }
   const rotOn = (arena: Arena) => arena.boss.dots.find((d) => d.name === 'Festering Rot')!
 
-  it('costs 3 imps and adds a stack of 20 a second for 24 sec', () => {
+  it('costs 3 points (6 imps) and adds a stack of 20 a second for 24 sec', () => {
     const a = rotKit().slots[1]!
-    expect(a).toMatchObject({ cost: 3, castTime: 0 })
+    expect(a).toMatchObject({ cost: 3 * IMPS, castTime: 0 })
     expect(a.effects[0]).toMatchObject({ amount: 20, duration: 24, interval: 1, stacks: 1 })
   })
 
   it('costs 2 more for 2 stacks at a time with Swollen Rot, and ticks every 0.8 sec with Quickening Rot', () => {
     const a = rotKit({ 'swollen-rot': 1, 'quickening-rot': 2 }).slots[1]!
-    expect(a.cost).toBeCloseTo(5)
+    expect(a.cost).toBeCloseTo(5 * IMPS)
     expect(a.effects[0].stacks).toBe(2)
     expect(a.effects[0].interval).toBeCloseTo(0.8)
   })

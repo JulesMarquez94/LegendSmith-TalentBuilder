@@ -124,19 +124,32 @@ cast to the first spell. `fullBuilds` lists every way to spend 10 points in a tr
 `pacing.test.ts` holds every weapon to the 50% cap (`fastestBuilds`: every full build screened on a
 short fight, the quickest measured like the base), and the Fire Staff to its 7 sec too. On 29 Nov five
 weapons broke the cap (Bow 109%, Greatsword 96%, Book 86%, Spear 63%, Lifewarden Staff 61%) and Jules
-had them brought under it: their generation talents were trimmed (below). Where they stand now:
+had them brought under it: their generation talents were trimmed (below).
 
-| Weapon | Steady, untalented | Best build | Faster by |
-| --- | --- | --- | --- |
-| Fire Staff | 7.2 sec | 5.0 sec | 46% |
-| Tome of Summoning | 7.1 sec | 4.9 sec | 45% |
-| Ashwood Longbow | 5.6 sec | 3.9 sec | 43% |
-| Twin Daggers | 4.1 sec | 3.3 sec | 25% |
-| Spear | 3.0 sec | 2.1 sec | 44% |
-| Lifewarden Staff (130 mana) | 6.8 sec | 4.9 sec | 39% |
-| Tome of Dawn (100 light) | 6.6 sec | 4.7 sec | 40% |
-| Sword & Shield (hit by a boss) | 2.8 sec | 2.0 sec | 39% |
-| Greatsword (hit by a boss) | 5.1 sec | 3.5 sec | 44% |
+**1 Dec 2026, Jules:** "balance so that 100% of all the resource is equal and that generation roughly the
+same in terms of speed". Every damage and tank weapon's **full bar is 10 points** (20 imps, 10 combo
+points, 100 focus, vigor, fervor or momentum, 1,000 mana), and every weapon now affords a 3-point spell
+in **about 6 sec** untalented, 7 when it refills on its own (Fire Staff, Spear, the healers).
+`pacing.test.ts` checks both. What changed: the Tome (imps never leave, 2 a summon, 2 imps to a point,
+Summon Imp 1.7 sec; see the Tome below), the Twin Daggers (10 combo points, Quick Strike every 1.5 sec
+for 390, was every 1 sec for 260), the Spear (vigor refills 4.3 a second, was 10; Deep Breath 1/2 →
+0.4/0.8, Flowing Strikes 1/2 → 0.3/0.6), the Sword & Shield (a bash gives 5 fervor, was 10; damage 0.4
+a 1% of health, was 1; Seething 0.2/0.4/0.6 → 0.08/0.16/0.24, Heavy Bash 2/4 → 1/1.5) and the
+Greatsword (a swing gives 7 momentum, was 10). Spells now come at the same pace on every weapon, so the
+Daggers, Spear and Sword & Shield cast them less often than before, and the Tome a little more. Where
+they stand:
+
+| Weapon | Full bar | Steady, untalented | Best build | Faster by |
+| --- | --- | --- | --- | --- |
+| Fire Staff | 1,000 mana | 7.2 sec | 5.0 sec | 46% |
+| Spear | 100 vigor | 7.0 sec | 4.8 sec | 45% |
+| Tome of Summoning | 20 imps | 6.2 sec | 4.5 sec | 39% |
+| Ashwood Longbow | 100 focus | 5.6 sec | 3.9 sec | 44% |
+| Twin Daggers | 10 combo points | 5.6 sec | 4.6 sec | 22% |
+| Lifewarden Staff (130 mana) | 1,000 mana | 6.8 sec | 4.9 sec | 39% |
+| Tome of Dawn (100 light) | 600 light | 6.6 sec | 4.7 sec | 40% |
+| Sword & Shield (hit by a boss) | 100 fervor | 5.6 sec | 4.0 sec | 39% |
+| Greatsword (hit by a boss) | 100 momentum | 6.0 sec | 4.1 sec | 48% |
 
 The trims (29 Nov): Bow — Fletching 2/4 → 1/2 focus, Focused Mind 2/4 → 1/2, Double Nock 5/10 →
 3/6% echo, Rapid Fire 0.25/0.5 → 0.1/0.2 sec, Barbed Arrows gives back a quarter of the arrow's focus
@@ -144,8 +157,7 @@ The trims (29 Nov): Bow — Fletching 2/4 → 1/2 focus, Focused Mind 2/4 → 1/
 every sixth Summon Imp (was every third). Greatsword — Building Momentum and Gathering Storm 2/4 →
 1/2, Turn Aside 5/10 → 1/2, En Garde 10/20 → 3/6% parry, Blade Dance 3/6/9 → 2/4/6% parry. Spear —
 Flowing Strikes 2/4 → 1/2 vigor per enemy. Lifewarden Staff — Attunement 4/8 → 2/4, Meditation 2/4 →
-1/2, Afterglow 10/20 → 5/10. The untalented pace was left alone: the Daggers, Spear and Sword & Shield
-are still well under 6 sec.
+1/2, Afterglow 10/20 → 5/10. The untalented pace was left alone then; the 1 Dec pass above brought it to 6 sec.
 
 The tanks are measured against the dungeon boss swinging at them (it can't die, nobody else does
 anything), since their resource comes from being hit. The Lifewarden Staff's best opener is 3 times
@@ -279,26 +291,28 @@ soak counts as healing on the meter.
 
 ## The damage weapons
 
-The **Tome of Summoning** has imps for a resource, up to 15. Its main attack, **Summon Imp**, is a 2 sec
-cast that summons one for **14 sec**. Every imp attacks your target on its own (40 every 1.5 sec), and
-its spells are paid for by **sacrificing imps**, the one with the least time left first. An imp whose
-time runs out leaves and takes its point of resource with it. Minion power raises all your damage for
-each imp you command, so it stays small: twelve epic items reach 5% at most.
+The **Tome of Summoning** has imps for a resource, up to 20. Its main attack, **Summon Imp**, is a 1.7 sec
+cast that summons **two**, and imps **never leave on their own** (Jules, 1 Dec 2026). Every imp attacks
+your target on its own (30 every 3 sec), and its spells are paid for by **sacrificing imps**, oldest
+first. Imps count in twos (`unit: 2`): 20 imps are the same 10 points as any other weapon's full bar, and
+a 3-point spell sacrifices 6. Everything that counts minions counts imps by the point too: Minion power,
+Lord of the Legion, and fallen minions for the Overlord (every second imp that goes). Minion power raises
+all your damage for each minion you command, so it stays small: twelve epic items reach 5% at most.
 
 The book's own tree:
 
 | Row | Talent | Ranks | What it does |
 | --- | --- | --- | --- |
-| 1 | Lasting Pact | 2 | Imps stay 5/10 sec longer |
+| 1 | Infernal Pact | 2 | Your imps' firebolts deal 10/20% more damage (was Lasting Pact: imps stay longer) |
 | 1 | Infernal Haste | 2 | +3/6% haste |
 | 1 | Quick Summons | 2 | Summon Imp casts 0.1/0.2 sec faster |
-| 2 | Bloodbound (needs Lasting Pact) | 2 | Your damage has a 2/4% chance to add 1 sec to every imp |
+| 2 | Bloodbound (needs Infernal Pact) | 2 | Each imp you sacrifice hurls a last firebolt at your target for 10/20 (was: add 1 sec to every imp) |
 | 2 | Frenzied Imps | 2 | Your minions attack 10/20% faster |
 | 2 | Quick Invocation (needs Quick Summons) | 2 | Every second you move gives a stack: your next summon spell casts 4/8% faster per stack, instantly at 100% |
-| 3 | Spawning (needs Frenzied Imps) | 2 | Imp attacks have a 2/4% chance to summon another imp, at most once every 15 sec |
+| 3 | Spawning (needs Frenzied Imps) | 2 | Imp attacks have a 2/4% chance to summon 2 more imps, at most once every 15 sec |
 | 3 | Stubborn Imps | 2 | Each sacrificed imp has a 2/4% chance to survive, and isn't spent |
-| 4 | Dark Bargain (needs Stubborn Imps) | 1 | Every sacrificed imp gives, at random, +1% haste, +1% crit, +2% echo or +0.5% minion power for 10 sec; it stacks, but new stacks don't refresh it |
-| 4 | Twin Summons (needs Quick Invocation) | 1 | Every sixth Summon Imp summons 2 imps |
+| 4 | Dark Bargain (needs Stubborn Imps) | 1 | Every sacrificed imp gives, at random, +0.5% haste, +0.5% crit, +1% echo or +0.25% minion power for 10 sec (half the old amounts: twice as many imps go); it stacks, but new stacks don't refresh it |
+| 4 | Twin Summons (needs Quick Invocation) | 1 | Every sixth Summon Imp summons 4 imps |
 
 The new mechanics behind it:
 - `sacrifice` and `moving` events: one per sacrificed imp, and one per second spent moving.
@@ -311,7 +325,7 @@ The new mechanics behind it:
 
 | Slot | Choices |
 | --- | --- |
-| Damage (pick 3) | Plague (free; rotates the Pox, Blight and Malady DoTs), Harvest (instant, 5 imps, no cooldown; hits every enemy once per DoT on it), Festering Rot (3 imps; a stack of a small DoT, each on its own 24 sec timer), Miasma (5 imps, 30 sec cooldown; a 3 sec cloud that gives everyone inside a stack of Pox every second), Necrotic Explosion (area burst), Ashfall (a damaging zone) |
+| Damage (pick 3) | Plague (free; rotates the Pox, Blight and Malady DoTs), Harvest (instant, 5 points, no cooldown; hits every enemy once per DoT on it), Festering Rot (3 points; a stack of a small DoT, each on its own 24 sec timer), Miasma (5 points, 30 sec cooldown; a 3 sec cloud that gives everyone inside a stack of Pox every second), Necrotic Explosion (area burst), Ashfall (a damaging zone) |
 | Ultimate | Fervor (you and your group gain 30% haste for 20 sec), Blood Frenzy (+20% haste for you for 30 sec, 3 min cooldown) |
 
 The **Fire Staff** (29 Nov 2026, talents for Jules to test) is the ranged caster on mana, and the
@@ -420,22 +434,22 @@ Ash Cloud became Afterburn, Hot Embers, Smouldering Wake and Searing Finish): on
 New in the sim for it: `channelPay`, `linger` (seconds a channel keeps ticking for free after it ends),
 a channel's cooldown starting when it ends, and a `tick` event for every channel tick (Inferno Crown).
 
-The **Twin Daggers** build combo points (up to 6) with Quick Strike: hold the key to keep striking.
-Fan of Knives and Backstab build them too. **Combo points pay in steps**: an ability that costs 2
-spends 4 or 6 if you have them, and every step makes it stronger (two steps hit twice as hard; Rupture
+The **Twin Daggers** build combo points (up to 10) with Quick Strike, every 1.5 sec: hold the key to keep
+striking. Fan of Knives and Backstab build them too. **Combo points pay in steps**: an ability that costs 2
+spends 4, 6, 8 or 10 if you have them, and every step makes it stronger (two steps hit twice as hard; Rupture
 lasts longer instead). The action bar shows how many steps the next press takes (×3). The daggers'
 own tree is about that: more combo points to hold (Bandolier), more from each step (Compounding), and
 procs on spending 2 or 3 steps at once (Adrenaline, Sleight of Hand, Restless Hands, Encore).
 
 The **Spear** (first version) is melee with reach. Its main attack, **Thrust and Sweep**, alternates (like
 Plague) a thrust that hits one enemy for 320 from 8 yd and a sweep that hits it and every enemy within
-6 yd of it for 160. **Vigor** starts full at 100, refills 10 a second and counts in tens like focus, so
+6 yd of it for 160. **Vigor** starts full at 100, refills 4.3 a second and counts in tens like focus, so
 Harvest costs 50 vigor. It's a large weapon (`traits: ['large']`), so it casts every spell but no
 blade or dagger strikes. Its tree: reach, vigor, thrust crits and a bleed (Impale), a wider sweep that
 gives vigor per enemy, and Rhythm (a sweep makes the next thrust hit harder).
 
 **Spells fit every weapon of their role.** Plague, Harvest, Raise Ghoul or Doom Bolt can be cast with
-the book, the daggers or the bow, and cost whatever the weapon holds (Doom Bolt: 3 imps, 30 focus, or
+the book, the daggers or the bow, and cost whatever the weapon holds (Doom Bolt: 6 imps, 30 focus, or
 steps of 3 combo points). The only exceptions are **weapon strikes and shots**, whose animation needs a
 certain weapon: an ability can set `needs` (a blade, daggers, a large weapon, a bow) and an artifact
 lists what it is in `traits`. Backstab, Eviscerate and Rupture need a blade, Fan of Knives daggers, the
@@ -509,7 +523,7 @@ the deck, with its X values filled in, and uses the tinted placeholder icons lik
 
 **Doom Bolt** is the big single-target spell, and it **spends all your resource**: its cost (3) is the
 minimum, and it grows with everything past it. Spending twice the cost is twice the damage, so 2,000
-becomes 10,000 with 15 imps, 6,667 with 100 focus or 4,000 with 6 combo points. Any ability can do
+becomes 6,667 with any full bar: 20 imps, 100 focus or 10 combo points (it was 10,000 with the old 15 imps). Any ability can do
 this with `spendsAll`, and the action bar shows how big the next one would be (×4.7). Its tree plays
 with that:
 
@@ -555,7 +569,7 @@ it again. Feeding Frenzy makes every ability you spend on extend it; other talen
 stacking haste and haste for the group. Like every ability it grows in steps on the daggers (4 combo
 points: 30% haste).
 
-**Carrion Curse** (made for the book): instant, costs 4 imps, and curses the target with 20 stacks for
+**Carrion Curse** (made for the book): instant, costs 4 points (8 imps), and curses the target with 20 stacks for
 30 sec. Each hit from one of your minions (imps, ghouls) takes a stack and deals 90 damage to it.
 Minion hits are **minion damage**, not direct damage. Its tree:
 
@@ -575,7 +589,7 @@ The mechanics behind it: a `curseStack` action (Gorging Hex), `extendMinions` (i
 curse's own `splash` (its splash hits drop the `debuff` tag, so talents fed by stacks taken don't fire
 on them) and `keepChance` (Undying Hex).
 
-**Overlord** (made for the book): instant, costs 4 imps, 30 sec cooldown. It summons an Overlord for
+**Overlord** (made for the book): instant, costs 4 points (8 imps), 30 sec cooldown. It summons an Overlord for
 30 sec, only one at a time (another one replaces it). Every 2 sec it casts **Shadow Bolt Volley** at
 your target, hitting it and every enemy within 6 yd for 150, and while it's up your other minions deal
 20% more damage. Its tree:
@@ -605,7 +619,7 @@ Rot's rolling stacks, they all run out together. Its talents raise the cap, add 
 the hit stronger per stack (Twist the Knife), add stacks from any direct damage (Infected), burst the
 stacks when they run out, spread one to a neighbour, and make all your DoTs stronger per stack.
 
-**Raise Ghoul** (any damage weapon, made for the book): a 2 sec cast that costs 3 imps and raises a
+**Raise Ghoul** (any damage weapon, made for the book): a 2 sec cast that costs 3 points (6 imps) and raises a
 ghoul for 24 sec, clawing your target for 150 every 2 sec, up to 3 at once (another replaces the
 oldest). Ghouls are **summons**: minions of their own that fight in melee around your target and then
 fall, unlike the book's imps, which are its resource. They count for Minion power. Its tree:
@@ -631,7 +645,7 @@ The **Ashwood Longbow** shoots from 40 yd. Focus starts empty, up to 100, and on
 **Swift Arrow** is a 1.5 sec cast that hits for 330 and gives 10 focus (hold the key to keep shooting).
 Focus counts in **tens**: an artifact can set a `unit`, and every ability's cost and gain is multiplied
 by it, so Harvest's cost of 5 is 50 focus and Backstab's 2 is 20 focus back, while the same abilities
-cost 2 imps on the book. For that to hold, shared trees may only change costs and gains by a %, never a
+cost 10 imps and give back 4 on the book, which counts imps in twos. For that to hold, shared trees may only change costs and gains by a %, never a
 flat amount (the data test checks).
 
 The bow's own tree:
@@ -696,16 +710,16 @@ usual spot. In the raid the boss still swaps between you and the off tank every 
 pulls it back.
 
 The **Sword & Shield** (first version) is the block tank: traits `blade` and `shield`. **Fervor** starts
-empty, holds 100 and counts in tens. **Shield Bash**, its main attack, hits for 300 and gives 10 fervor.
-The damage you take gives more: 1 fervor for each 1% of your maximum health it takes, after damage
+empty, holds 100 and counts in tens. **Shield Bash**, its main attack, hits for 300 and gives 5 fervor.
+The damage you take gives more: 0.4 fervor for each 1% of your maximum health it takes, after damage
 reduction and even what a shield soaks, but only the first 10% of your health in any one second counts
 (`resourceFromDamage` and `damageResourceCap`, "Fervor from damage" and "Damage counted"). So a 42% hit
-gives 10, and so do ten 1% ticks in one second. Its tree: damage reduction, more fervor from bashes and
+gives 4, and so do ten 1% ticks in one second. Its tree: damage reduction, more fervor from bashes and
 from damage, bigger and longer shields, shields on crits, and damage reduction when you spend fervor.
 
 The **Greatsword** (first version) is the parry tank: traits `blade` and `large`, no shield. **Wide
 Swing**, its main attack, hits its target and every enemy within 5 yd of it for 220, so it holds packs,
-and gives 10 **momentum** (starts empty, holds 100, counts in tens). It **parries** 15% of melee swings
+and gives 7 **momentum** (starts empty, holds 100, counts in tens). It **parries** 15% of melee swings
 (the boss's and its adds', not pulses or pools), and every parry gives 10 momentum. **Parry** is a new
 stat (`parry`) and a new event (`parry`, its enemy is the one that swung), so its tree can strike back
 (Riposte), make the next swing hit harder (Counterstroke) and give parry when you spend.
