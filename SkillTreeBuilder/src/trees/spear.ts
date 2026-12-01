@@ -6,7 +6,9 @@ import { apply,buff,damage,dot,more,plus,proc,restore,stat,talent } from './auth
 // same `cycle` as Plague). Vigor starts full and refills on its own, and counts in tens (`unit: 10`)
 // like focus, so the shared damage spells cost the same share of it. A large weapon, so it can't
 // make blade or dagger strikes; spells it casts like any damage weapon. This is the spear's own
-// tree, so it may talk in vigor.
+// tree, so it may talk in vigor. Jules (1 Dec 2026): every weapon's full bar is worth the same 10 points and fills at about the same speed:
+// vigor refills 4.3 a second (was 10), so a 3-point spell comes about every 7 sec, like the Fire Staff,
+// the other weapon that refills on its own.
 
 const tree: TreeDef = {
   id: 'spear',
@@ -56,7 +58,8 @@ const tree: TreeDef = {
       name: 'Deep Breath',
       row: 0,
       col: 1,
-      per: [1, 2],
+      // Scaled with the base (10 → 4.3 a second, 1 Dec 2026) so the tree stays under the 50% cap.
+      per: [0.4, 0.8],
       text: 'You regenerate {} more vigor per sec.',
       does: (v) => [stat('resourceRegen', v)],
     }),
@@ -94,7 +97,7 @@ const tree: TreeDef = {
       name: 'Flowing Strikes',
       row: 1,
       col: 3,
-      per: [1, 2],
+      per: [0.3, 0.6],
       text: 'Each enemy Sweep hits gives you {} vigor.',
       does: (v) => [proc('hit', 'sweep', [restore(v)])],
     }),
@@ -147,7 +150,7 @@ export const spear: ArtifactDef = {
   resource: 'Vigor',
   unit: 10,
   traits: ['large'],
-  stats: { maxResource: 100, resourceRegen: 10 },
+  stats: { maxResource: 100, resourceRegen: 4.3 },
   description:
     'Melee damage with reach (first version). Thrusts hit from 8 yd and sweeps hit every enemy around the target. ' +
     'Vigor starts full and refills on its own; your abilities spend it.',

@@ -2,8 +2,10 @@ import type { ArtifactDef,TreeDef } from '../../talents/types.ts'
 import { apply,buff,damage,more,plus,proc,shield,stat,talent } from '../authoring.ts'
 
 // FIRST VERSION, improvised until the real design arrives: the block tank. Fervor starts empty and
-// comes from Shield Bash (the main attack) and from the damage you take: 1 for each 1% of your health,
-// counting at most 10% a second, so the harder the boss hits you, the more you can block. Fervor
+// comes from Shield Bash (the main attack) and from the damage you take: 0.4 for each 1% of your health,
+// counting at most 10% a second, so the harder the boss hits you, the more you can block. Jules (1 Dec 2026): every weapon's full bar is worth the same 10 points and fills at about the same speed:
+// a bash gives 5 (was 10) and damage 0.4 a 1% (was 1), so a 3-point ability comes about every 6 sec of
+// being hit by a boss (it was under 3). Fervor
 // counts in tens (`unit: 10`) like the bow's focus, so the tank abilities' small costs mean the same
 // here as with any other tank weapon. This is the artifact's own tree, so it may talk in fervor and
 // give it back as a flat amount.
@@ -27,7 +29,7 @@ const tree: TreeDef = {
     tags: ['main-attack', 'melee'],
     range: 5,
     gcd: 1.5,
-    effects: [damage(300), { type: 'restore', restore: 1 }],
+    effects: [damage(300), { type: 'restore', restore: 0.5 }],
     text:
       'Bash the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. Gives ' +
       '{counted(e1.restore)}.',
@@ -49,7 +51,8 @@ const tree: TreeDef = {
       name: 'Seething',
       row: 0,
       col: 1,
-      per: [0.2, 0.4, 0.6],
+      // Scaled with the base (1 → 0.4 a 1%, 1 Dec 2026) so the tree stays under the 50% cap.
+      per: [0.08, 0.16, 0.24],
       text: 'Taking damage gives {} more fervor for each 1% of your health it takes.',
       does: (v) => [stat('resourceFromDamage', v)],
     }),
@@ -58,7 +61,7 @@ const tree: TreeDef = {
       name: 'Heavy Bash',
       row: 0,
       col: 3,
-      per: [2, 4],
+      per: [1, 1.5],
       text: 'Shield Bash gives {} more fervor.',
       does: (v) => [plus('restore', { all: ['main-attack', 'resource'] }, v)],
     }),
@@ -145,9 +148,9 @@ export const swordAndShield: ArtifactDef = {
   resourceStart: 0,
   unit: 10,
   traits: ['blade', 'shield'],
-  stats: { maxResource: 100, resourceRegen: 0, resourceFromDamage: 1, damageResourceCap: 10 },
+  stats: { maxResource: 100, resourceRegen: 0, resourceFromDamage: 0.4, damageResourceCap: 10 },
   description:
-    'Tank (first version). Fervor starts empty: every bash gives some, and so does the damage you take, 1 for ' +
+    'Tank (first version). Fervor starts empty: every bash gives some, and so does the damage you take, 0.4 for ' +
     'each 1% of your health, counting at most 10% a second. Your abilities spend it. Raise your shield to soak hits.',
   tree,
 }

@@ -145,19 +145,19 @@ describe('the Sword & Shield', () => {
     const arena = new Arena(kitFor(sword, [null, null, null, null, null, null]), SWAP, { seed: 1 })
     expect(arena.resource).toBe(0)
     cast(arena, 0)
-    expect(arena.meter.resourceGained.get('Shield Bash')).toBe(10)
+    expect(arena.meter.resourceGained.get('Shield Bash')).toBe(5)
     run(arena, 3)
-    // One swing a second for 1,000: 42% of your 2,400 health, but only 10% a second counts.
-    expect(arena.meter.resourceGained.get('Taking damage')).toBeCloseTo(30)
+    // One swing a second for 1,000: 42% of your 2,400 health, but only 10% a second counts, at 0.4 a 1%.
+    expect(arena.meter.resourceGained.get('Taking damage')).toBeCloseTo(12)
   })
 
-  it('gives 1 fervor for each 1% of your health a hit takes, under the cap', () => {
+  it('gives 0.4 fervor for each 1% of your health a hit takes, under the cap', () => {
     const arena = new Arena(withStats(kitFor(sword, [null, null, null, null, null, null]), { health: 25000 }), SWAP, { seed: 1 })
     run(arena, 3.1)
     // Swings of about 1,000 on 25,000 health: about 4% each, all of it counted.
     const lost = (100 * (25000 - arena.player.hp)) / 25000
     expect(lost).toBeGreaterThan(11)
-    expect(arena.meter.resourceGained.get('Taking damage')).toBeCloseTo(lost)
+    expect(arena.meter.resourceGained.get('Taking damage')).toBeCloseTo(0.4 * lost)
   })
 
   it('counts what a shield soaks, and one big hit only up to the cap', () => {
@@ -167,9 +167,9 @@ describe('the Sword & Shield', () => {
     cast(arena, 1)
     const before = arena.meter.resourceGained.get('Taking damage') ?? 0
     run(arena, 1)
-    // Shield Block soaks the 1,000 (10% of 10,000): it still counts, all 10.
+    // Shield Block soaks the 1,000 (10% of 10,000): it still counts, all 10% (4 fervor).
     expect(arena.player.hp).toBe(10000)
-    expect((arena.meter.resourceGained.get('Taking damage') ?? 0) - before).toBeCloseTo(10)
+    expect((arena.meter.resourceGained.get('Taking damage') ?? 0) - before).toBeCloseTo(4)
   })
 
   it('spends fervor on Shield Block, a shield on you', () => {
@@ -203,7 +203,7 @@ describe('the Greatsword', () => {
     const arena = new Arena(kitFor(greatsword, [null, null, null, null, null, null]), DUMMIES, { seed: 1 })
     cast(arena, 0)
     expect(arena.meter.damageRows.get('Wide Swing')?.hits).toBe(3)
-    expect(arena.resource).toBe(10)
+    expect(arena.resource).toBe(7)
   })
 })
 

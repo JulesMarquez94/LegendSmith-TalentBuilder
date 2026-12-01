@@ -23,7 +23,9 @@ talent,
 // rule, not the abilities'. The abilities are weapon strikes, so they need a blade (Fan of Knives,
 // daggers to throw); any blade weapon can make them. Their talents aim only at themselves or at
 // families and tags (direct damage, DoTs, area damage, finishers), and only the daggers' own tree
-// talks about steps and combo points.
+// talks about steps and combo points. Jules (1 Dec 2026): every weapon's full bar is worth the same 10 points and fills at about the same speed:
+// the bar holds 10 combo points (was 6) and Quick Strike strikes every 1.5 sec (was 1) for 390 (was 260),
+// so a 3-point spell comes about every 6 sec of fighting and Quick Strike's damage a second is unchanged.
 
 // ---------- Twin Daggers: the artifact and its main attack, Quick Strike ----------
 
@@ -46,8 +48,8 @@ const tree: TreeDef = {
     // Holding the main-attack key repeats it every global cooldown: that is the daggers' auto attack.
     tags: ['main-attack', 'melee'],
     range: 5,
-    gcd: 1,
-    effects: [damage(260), { type: 'restore', restore: 1 }],
+    gcd: 1.5,
+    effects: [damage(390), { type: 'restore', restore: 1 }],
     text:
       'Strike the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. ' +
       'Gives {counted(e1.restore)}.',
@@ -190,10 +192,10 @@ export const twinDaggers: ArtifactDef = {
   resourceStart: 0,
   combo: true,
   traits: ['blade', 'dagger'],
-  stats: { maxResource: 6, resourceRegen: 0 },
+  stats: { maxResource: 10, resourceRegen: 0 },
   description:
     'Damage. Strikes build combo points; every ability that costs some spends as many steps of its cost as you have, ' +
-    'growing with each (a cost of 2 spends 4 or 6).',
+    'growing with each (a cost of 2 spends 4, 6, 8 or 10).',
   tree,
 }
 
