@@ -19,6 +19,10 @@ const CAST = 4
 const SLOW = [0.5, 1]
 const SLOW_PCT = [15, 30]
 
+/** Its hit: 1,800 at first, 1,500 on 30 Nov 2026 (Jules: "so it not so worth it to cast"), 1,300 on 4 Dec (Jules: "the fire orbs
+ * does too much damage. So let's reduce that a little bit"). */
+const HIT = 1300
+
 export const infernoOrb: TreeDef = {
   id: 'inferno-orb',
   kind: 'damage',
@@ -41,7 +45,7 @@ export const infernoOrb: TreeDef = {
     castTime: CAST,
     range: 40,
     critCharge: { name: 'Overheat', crits: 16, max: 1 },
-    effects: [{ type: 'damage', amount: 1500 }],
+    effects: [{ type: 'damage', amount: HIT }],
     text:
       'Hurls a huge ball of fire at the enemy nearest your crosshair within {yd(range)} yd for ' +
       '{int(e0.amount)} damage.{if e0.splash > 0} {pct(e0.splash)}% of it splashes onto every other ' +

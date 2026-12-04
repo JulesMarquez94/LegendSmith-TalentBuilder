@@ -115,8 +115,9 @@ export const plague: TreeDef = {
       name: 'Critical Condition',
       row: 2,
       col: 0,
-      text: 'Whenever you critically strike a target with direct damage, your plagues on it instantly deal 2 sec worth of damage.',
-      does: () => [proc('crit', 'direct-damage', [{ do: 'pulse', match: 'plague', seconds: 2 }])],
+      // 4 Dec 2026 (Jules: "reduce this to 1 second every time you crit"): 2 sec worth -> 1.
+      text: 'Whenever you critically strike a target with direct damage, your plagues on it instantly deal 1 sec worth of damage.',
+      does: () => [proc('crit', 'direct-damage', [{ do: 'pulse', match: 'plague', seconds: 1 }])],
     }),
     talent({
       id: 'aggravating',
