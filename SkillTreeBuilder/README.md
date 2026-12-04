@@ -356,7 +356,7 @@ Embers), and `startCount` on a proc that counts with `every`, so Flame Cadence's
 2nd Fireball and lands on the 3rd, 6th, 9th.
 
 **Inferno Orb** (Jules's design, made for the Fire Staff; it needs a staff) is the big hit: a 4 sec cast
-for 300 mana (3 points) that hits for 1,500. Built in, **Overheat**: every 16 critical strikes of your
+for 300 mana (3 points) that hits for 1,300. Built in, **Overheat**: every 16 critical strikes of your
 direct damage, from any ability, give a stack (1 held, more with Deep Overheat) that makes your next Inferno Orb instant; each
 instant cast uses one stack. Its tree:
 
