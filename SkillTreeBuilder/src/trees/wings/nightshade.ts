@@ -22,7 +22,7 @@ const DART = { all: ['main-attack', 'direct-damage'] } as const
 const DART_VENOM = { all: ['main-attack', 'resource'] } as const
 
 /** Nightshade, the poison: damage per stack per tick, ticks a second apart, for this long, up to this many stacks. */
-const POISON = { amount: 3, duration: 8, maxStacks: 5 }
+const POISON = { amount: 19, duration: 8, maxStacks: 5 }
 
 /** The poison itself, for talents. */
 const NIGHTSHADE = { all: ['main-attack', 'dot'] } as const
@@ -51,7 +51,7 @@ const tree: TreeDef = {
     castTime: CAST,
     range: 40,
     effects: [
-      { type: 'damage', amount: 24 },
+      { type: 'damage', amount: 155 },
       dot(POISON.amount, POISON.duration, 1, 'same', { name: 'Nightshade', maxStacks: POISON.maxStacks }),
       // 0.8 of a point: 8 venom.
       { type: 'restore', restore: 0.8 },

@@ -18,7 +18,7 @@ const CAST = 1.5
 const MOTE = { all: ['main-attack', 'hot'] } as const
 
 /** The mote: healing per tick, ticks a second apart, for this long. */
-const MOTE_HEAL = { amount: 12, duration: 6 }
+const MOTE_HEAL = { amount: 75, duration: 6 }
 
 /** Windborne: % faster for each second of gliding, so the next heal is instant after 4. */
 const WINDBORNE = 25
@@ -44,7 +44,7 @@ const tree: TreeDef = {
     castTime: CAST,
     range: 40,
     effects: [
-      { type: 'damage', amount: 40 },
+      { type: 'damage', amount: 255 },
       hot(MOTE_HEAL.amount, MOTE_HEAL.duration, 1, 'lowest-missing', { name: 'Moonmote' }),
     ],
     text:
@@ -110,7 +110,7 @@ const tree: TreeDef = {
       row: 1,
       col: 3,
       requires: 'quick-wings',
-      per: [12, 24],
+      per: [75, 150],
       text: 'Every second you spend gliding (moving) heals the lowest-health ally in range for {}.',
       does: (v) => [proc('moving', 'moving', [apply(heal(v, 'lowest', { name: 'Glide Grace' }))])],
     }),

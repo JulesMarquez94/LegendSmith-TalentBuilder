@@ -299,19 +299,19 @@ artifacts, same animation base") are a pair: in the game both make you smaller a
 with the same animations. Neither is a weapon (no `traits`), so they cast every spell of their role but
 no weapon strikes. Both trees lean on gliding: the arena's `moving` event, once a second you move.
 - **Dewlight Wings** (healer) keeps a heal over time on everyone. **Moonmote**, its main attack, a 1.5 sec
-  cast, hits for 40 and sends a mote of moonlight (12 a second for 6 sec) to the lowest-health ally that
+  cast, hits for 255 and sends a mote of moonlight (75 a second for 6 sec) to the lowest-health ally that
   doesn't have one. **Dew** is its resource: 800, full at the start, 18 a second back on its own. Its tree:
   stronger and longer motes, Twin Motes (two allies a cast), Glide Grace (heals the lowest ally every second
   you glide), Windborne (each second of gliding makes your next heal spell 25% faster, instant at 4), and
   Dewfall, the keystone (a mote that runs out lands 2 sec more and gives back 10 dew).
 - **Nightshade Wings** (ranged damage) builds a poison and keeps it up. **Nightshade Dart**, its main
-  attack, a 1.2 sec cast, hits for 24 and adds a stack of **Nightshade** (3 a second per stack for 8 sec, up
+  attack, a 1.2 sec cast, hits for 155 and adds a stack of **Nightshade** (19 a second per stack for 8 sec, up
   to 5 stacks, every dart refreshes them) and gives 8 **venom** (100, empty at the start, no regeneration).
   Its tree: stronger and higher-stacking poison, Wilting (darts hit harder per stack on the target),
   Virulence (a crit spreads the poison to an enemy within 10 yd), Glide Strike (each second of gliding makes
   the next dart 34% faster and 15% harder, instant at 3) and Nightbloom, the keystone (every fifth dart is
   instant, adds 2 stacks and gives twice the venom). Untalented it deals what the bow and the Fire Staff do
-  on the dummies (about 34 a second at level 1). `src/game/sim/wings.test.ts` checks every talent.
+  on the dummies (about 207 a second). `src/game/sim/wings.test.ts` checks every talent.
 
 ## The damage weapons
 
