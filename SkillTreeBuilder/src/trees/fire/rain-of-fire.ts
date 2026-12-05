@@ -22,7 +22,7 @@ const LINGER = 3
 /** Inferno Crown: every this many falls, a great fireball worth this many falls. */
 const CROWN = { every: 5, falls: 3 }
 
-const FALL = 300
+const FALL = 47
 
 export const rainOfFire: TreeDef = {
   id: 'rain-of-fire',

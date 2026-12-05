@@ -32,7 +32,7 @@ export const raiseGhoul: TreeDef = {
     cost: 3,
     castTime: 2,
     range: 20,
-    effects: [summon(150, ATTACK_EVERY, 24, 3, { name: 'Ghoul' })],
+    effects: [summon(23, ATTACK_EVERY, 24, 3, { name: 'Ghoul' })],
     text:
       'Raises a ghoul that claws the enemy nearest your crosshair for {int(e0.amount)} damage every ' +
       '{sec(e0.interval)} sec for {sec(e0.duration)} sec. Up to {e0.max} at once: another replaces the ' +
@@ -102,7 +102,7 @@ export const raiseGhoul: TreeDef = {
       row: 2,
       col: 0,
       requires: 'horde',
-      per: [150, 300],
+      per: [23, 47],
       text: 'When one of your ghouls dies or expires, it explodes for {} damage to every enemy within 6 yd of its target.',
       does: (v) => [plus('explode', GHOULS, v)],
     }),
@@ -123,9 +123,9 @@ export const raiseGhoul: TreeDef = {
       col: 0,
       requires: 'corpse-explosion',
       text:
-        "Corpse Explosion deals 60 more damage for each second the ghoul had left, shared out among the enemies it hits. " +
+        "Corpse Explosion deals 9.4 more damage for each second the ghoul had left, shared out among the enemies it hits. " +
         'A ghoul replaced by a newer one, or taken early, explodes harder.',
-      does: () => [plus('explodeLeft', GHOULS, 60)],
+      does: () => [plus('explodeLeft', GHOULS, 9.4)],
     }),
   ],
 }

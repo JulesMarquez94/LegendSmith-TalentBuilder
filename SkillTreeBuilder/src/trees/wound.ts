@@ -5,9 +5,9 @@ import { apply,damage,dot,more,plus,proc,spread,talent } from './authoring.ts'
 // is a stacking DoT: each cast adds a stack, up to 10, and refreshes them all, so keep casting
 // within 6 sec to hold it at full.
 
-/** Wound Rot: 35 damage per stack every sec for 6 sec, up to 10 stacks. Infected adds to the same stacks. */
+/** Wound Rot: 5.5 damage per stack every sec for 6 sec, up to 10 stacks. Infected adds to the same stacks. */
 const woundRot = (target: 'same' | 'event') =>
-  dot(35, 6, 1, target, { name: 'Wound Rot', key: 'festering-wound:rot', maxStacks: 10 })
+  dot(5.5, 6, 1, target, { name: 'Wound Rot', key: 'festering-wound:rot', maxStacks: 10 })
 
 export const festeringWound: TreeDef = {
   id: 'festering-wound',
@@ -25,7 +25,7 @@ export const festeringWound: TreeDef = {
   spec: {
     cost: 1,
     range: 40,
-    effects: [damage(350), woundRot('same')],
+    effects: [damage(55), woundRot('same')],
     text:
       'Hits the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage and ' +
       "adds a stack of Wound Rot: {overTime(e1, ' damage per stack')}, up to {e1.maxStacks} stacks. " +

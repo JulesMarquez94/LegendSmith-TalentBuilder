@@ -2,7 +2,7 @@ import type { Ranks } from '../talents/rules.ts'
 import type { ArtifactDef, TreeDef } from '../talents/types.ts'
 import { gearTotals, type Gear } from './gear.ts'
 import { int, pct, sec } from './format.ts'
-import { LEVEL_GROWTH, levelPower, levelShare, MAX_LEVEL } from '../talents/levels.ts'
+import { levelPower, levelStrength, MAX_LEVEL } from '../talents/levels.ts'
 import { BASE_STATS, MIN_GCD } from './stats.ts'
 import { renderText } from './template.ts'
 import {
@@ -120,8 +120,8 @@ export interface Kit {
   /** How much of the resource makes one point: 10 focus, 100 mana, 2 imps. */
   unit: number
   level: number
-  /** The level's share of level 60's strength: the arena scales its fights by it. */
-  levelShare: number
+  /** The level's strength (1 at level 1, 2 at 60): the arena scales its fights and bots by it. */
+  levelStrength: number
   character: CharacterSheet
   /** What your group buff gives everyone in your group, you included. */
   groupStats: Partial<CharStats>
@@ -178,7 +178,7 @@ export function computeCharacter(
   const level = input.level ?? MAX_LEVEL
   // Health and Power grow with level; the rest is the same at every level.
   const forLevel = (stat: CharStat) =>
-    stat === 'health' ? Math.round(BASE_STATS.health * levelShare(level)) : stat === 'power' ? levelPower(level) : BASE_STATS[stat]
+    stat === 'health' ? Math.round(BASE_STATS.health * levelStrength(level)) : stat === 'power' ? levelPower(level) : BASE_STATS[stat]
   for (const stat of Object.keys(BASE_STATS) as CharStat[]) {
     const base = forLevel(stat) + (input.artifact.stats?.[stat] ?? 0)
     const fromGear = gear[stat] ?? 0
@@ -262,11 +262,11 @@ function resolveEffectWith(
   const tags = effectTags(tree, effect)
   const get = (key: ValueKey) => sum(mods, key, tags, stats)
 
-  // An ability's base is a third of the number written here (written for level 60, whose level alone
-  // gives +200% Power), and Power multiplies it: base × (1 + Power). Talents multiply on top.
+  // An ability's base is the number written here (written for level 1 with no gear), and Power multiplies
+  // it: base × (1 + Power), Power coming from your level (+100% at 60) and gear. Talents multiply on top.
   // Damage also gets `damageDone`, its own multiplier.
   const power =
-    (POWERED.has(family) ? (1 + stats.power / 100) / LEVEL_GROWTH : 1) * (tags.has('damage') ? 1 + stats.damageDone / 100 : 1)
+    (POWERED.has(family) ? 1 + stats.power / 100 : 1) * (tags.has('damage') ? 1 + stats.damageDone / 100 : 1)
   const durationMods = effect.fixedDuration ? { add: 0, pct: 0 } : get('duration')
   const potency = POTENT.has(family) && !effect.fixedDuration ? stats.potency : 0
   const duration = Math.max(0, (effect.duration ?? 0) + durationMods.add) * (1 + (durationMods.pct + potency) / 100)
@@ -489,7 +489,7 @@ export function buildKit(input: BuildInput): Kit {
     regenInCombat: input.artifact.regenInCombat ?? false,
     unit: input.artifact.unit ?? 1,
     level: input.level ?? MAX_LEVEL,
-    levelShare: levelShare(input.level ?? MAX_LEVEL),
+    levelStrength: levelStrength(input.level ?? MAX_LEVEL),
     character,
     groupStats,
     minion: slots[0]?.minion ?? null,

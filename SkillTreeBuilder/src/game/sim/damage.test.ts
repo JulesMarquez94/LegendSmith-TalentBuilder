@@ -73,8 +73,8 @@ describe('the summoning book', () => {
     run(arena, 1)
     arena.resource = 5 * IMPS
     cast(arena, 2)
-    // Pox and Blight on the big dummy: 550 for each.
-    expect(damageOf(arena, 'Harvest')).toMatchObject({ hits: 1, damage: 1100 })
+    // Pox and Blight on the big dummy: 86 for each.
+    expect(damageOf(arena, 'Harvest')).toMatchObject({ hits: 1, damage: 172 })
   })
 
   it('lets you command up to 20 imps: 10 points, like any full bar', () => {
@@ -170,7 +170,7 @@ describe('the daggers', () => {
     // Eviscerate costs 2: with 5 points it pays two steps (4 points), keeps 1, and hits twice as hard.
     cast(arena, 1)
     expect(arena.resource).toBe(1)
-    expect(damageOf(arena, 'Eviscerate')).toMatchObject({ hits: 1, damage: 1200 })
+    expect(damageOf(arena, 'Eviscerate')).toMatchObject({ hits: 1, damage: 188 })
   })
 
   it('make each extra step stronger with Compounding, and count steps for procs', () => {
@@ -207,7 +207,7 @@ describe('the daggers', () => {
     arena.resource = 6
     cast(arena, 1)
     expect(arena.resource).toBe(0)
-    expect(damageOf(arena, 'Doom Bolt')).toMatchObject({ hits: 1, damage: 4000 })
+    expect(damageOf(arena, 'Doom Bolt')).toMatchObject({ hits: 1, damage: 626 })
   })
 
   it('need you in melee range', () => {
@@ -233,7 +233,7 @@ describe("the summoning book's tree", () => {
 
   it('makes imps hit harder with Infernal Pact, and Summon Imp cast faster', () => {
     const kit = tomeKit({ 'infernal-pact': 2, 'quick-summons': 2, 'infernal-haste': 2 })
-    expect(kit.slots[0]!.minion!.amount).toBeCloseTo(36)
+    expect(kit.slots[0]!.minion!.amount).toBeCloseTo(4.7 * 1.2)
     expect(kit.slots[0]!.castTime).toBeCloseTo(1.5 / 1.06)
     expect(kit.character.stats.haste).toBe(6)
   })
@@ -253,10 +253,10 @@ describe("the summoning book's tree", () => {
   it('hurls a last firebolt for every imp you sacrifice, with Bloodbound', () => {
     const arena = ready(tomeKit({ bloodbound: 2 }, ['festering-rot', null, null, null, null, null]), 3 * IMPS)
     cast(arena, 1)
-    // Festering Rot sacrifices 6 imps: six firebolts of 20.
+    // Festering Rot sacrifices 6 imps: six firebolts of 3.1.
     expect(arena.imps).toHaveLength(0)
     expect(damageOf(arena, 'Bloodbound')?.hits).toBe(6)
-    expect(damageOf(arena, 'Bloodbound')?.damage).toBeGreaterThanOrEqual(120)
+    expect(damageOf(arena, 'Bloodbound')?.damage).toBeGreaterThanOrEqual(6 * 3.1)
   })
 
   it('summons an extra imp from an imp attack with Spawning, at most once every 15 sec', () => {
@@ -355,11 +355,11 @@ describe("Miasma's tree", () => {
   }
   const poxOn = (arena: Arena) => arena.boss.dots.find((d) => d.name === 'Pox')
 
-  it('gives Pox that deals 15 a second for 18 sec, longer with Lingering Pox, harder with Virulent Pox', () => {
-    expect(miasmaKit({}).slots[1]!.effects[0].inflicts!).toMatchObject({ amount: 15, duration: 18, stacks: 1 })
+  it('gives Pox that deals 2.3 a second for 18 sec, longer with Lingering Pox, harder with Virulent Pox', () => {
+    expect(miasmaKit({}).slots[1]!.effects[0].inflicts!).toMatchObject({ amount: 2.3, duration: 18, stacks: 1 })
     const p = miasmaKit({ 'lingering-pox': 3, 'virulent-pox': 3 }).slots[1]!.effects[0].inflicts!
     expect(p).toMatchObject({ stacks: 1, duration: 27 })
-    expect(p.amount).toBeCloseTo(15 * 1.3)
+    expect(p.amount).toBeCloseTo(2.3 * 1.3)
   })
 
   it('deals more with Concentrated Pox while Pox is on only one enemy', () => {
@@ -384,7 +384,7 @@ describe("Miasma's tree", () => {
   it('bursts when placed with Noxious Burst, harder for each Pox stack with Choking Burst', () => {
     const arena = ready(miasmaKit({ 'noxious-burst': 2, 'choking-burst': 2 }))
     cast(arena, 1)
-    expect(damageOf(arena, 'Noxious Burst')!.damage / damageOf(arena, 'Noxious Burst')!.hits).toBeCloseTo(400)
+    expect(damageOf(arena, 'Noxious Burst')!.damage / damageOf(arena, 'Noxious Burst')!.hits).toBeCloseTo(63)
     run(arena, 4)
     // Three stacks on the boss now: the next burst deals 8% more for each.
     arena.cooldowns.get('miasma')!.charges = 1
@@ -393,7 +393,7 @@ describe("Miasma's tree", () => {
     cast(arena, 1)
     const row = damageOf(arena, 'Noxious Burst')!
     expect(row.hits).toBeGreaterThan(hits)
-    expect(row.damage - before).toBeGreaterThan(400 * 1.24 * (row.hits - hits) - 1)
+    expect(row.damage - before).toBeGreaterThan(63 * 1.24 * (row.hits - hits) - 1)
   })
 
   it('gives Pox twice as often with Quickening Pulse', () => {
@@ -463,8 +463,8 @@ describe("Harvest's tree", () => {
   it('deals more for each DoT on the target with Bountiful Harvest', () => {
     const arena = plagued(harvestKit({ 'bountiful-harvest': 2 }))
     cast(arena, 2)
-    // One DoT: 550, 10% more for it.
-    expect(damageOf(arena, 'Harvest')!.damage).toBeCloseTo(550 * 1.1)
+    // One DoT: 86, 10% more for it.
+    expect(damageOf(arena, 'Harvest')!.damage).toBeCloseTo(86 * 1.1)
   })
 
   it('splashes each hit onto the enemies around it with Chaff, much more on a lone target with Lone Reaper', () => {
@@ -472,18 +472,18 @@ describe("Harvest's tree", () => {
     cast(chaff, 2)
     const splash = damageOf(chaff, 'Harvest splash')!
     expect(splash.hits).toBe(4)
-    expect(splash.damage / splash.hits).toBeCloseTo(550 * 0.2)
+    expect(splash.damage / splash.hits).toBeCloseTo(86 * 0.2)
 
     const lone = plagued(harvestKit({ chaff: 2, 'lone-reaper': 2 }))
     cast(lone, 2)
-    const hit = 550 * 1.4
+    const hit = 86 * 1.4
     expect(damageOf(lone, 'Harvest')!.damage).toBeCloseTo(hit)
     expect(damageOf(lone, 'Harvest splash')!.damage / 4).toBeCloseTo(hit * 0.2 * 2)
   })
 
   it('adds Potency to its damage with Ripening', () => {
     const kit = harvestKit({ ripening: 1 })
-    expect(kit.resolve('harvest', [], { ...kit.character.stats, potency: 25 })!.effects[0].amount).toBeCloseTo(550 * 1.25)
+    expect(kit.resolve('harvest', [], { ...kit.character.stats, potency: 25 })!.effects[0].amount).toBeCloseTo(86 * 1.25)
   })
 
   it('grows with every DoT tick with Reaping, and uses the stacks up', () => {
@@ -493,7 +493,7 @@ describe("Harvest's tree", () => {
     const stacks = arena.buffs.find((b) => b.id === 'reaping')!.stacks
     expect(stacks).toBe(3)
     cast(arena, 2)
-    expect(damageOf(arena, 'Harvest')!.damage).toBeCloseTo(550 * 1.03)
+    expect(damageOf(arena, 'Harvest')!.damage).toBeCloseTo(86 * 1.03)
     expect(arena.buffs.some((b) => b.id === 'reaping')).toBe(false)
   })
 
@@ -560,7 +560,7 @@ describe('the bow', () => {
     expect(arena.maxResource).toBe(100)
     cast(arena, 0)
     expect(arena.resource).toBe(10)
-    expect(damageOf(arena, 'Swift Arrow')).toMatchObject({ hits: 1, damage: 330 })
+    expect(damageOf(arena, 'Swift Arrow')).toMatchObject({ hits: 1, damage: 52 })
   })
 
   it('has its own shots, and pays for shared spells in focus', () => {
@@ -614,7 +614,7 @@ describe("the bow's tree", () => {
     const kit = bowKit({ 'steady-aim': 2, fletching: 2 })
     const arrow = kit.slots[0]!
     expect(arrow.castTime).toBe(2)
-    expect(arrow.effects[0].amount).toBeCloseTo((330 * 2) / 1.5)
+    expect(arrow.effects[0].amount).toBeCloseTo((52 * 2) / 1.5)
     // Fletching's 2 more focus grows in proportion too: (10 + 2) × 2 / 1.5.
     expect(restoreOf(kit)).toBeCloseTo((12 * 2) / 1.5)
   })
@@ -708,7 +708,7 @@ describe('Doom Bolt', () => {
     cast(arena, 1)
     expect(arena.resource).toBe(0)
     // 18 imps against a cost of 6: three times the damage.
-    expect(damageOf(arena, 'Doom Bolt')).toMatchObject({ hits: 1, damage: 6000 })
+    expect(damageOf(arena, 'Doom Bolt')).toMatchObject({ hits: 1, damage: 939 })
     expect(arena.use(1)).not.toBe('ok')
   })
 
@@ -718,7 +718,7 @@ describe('Doom Bolt', () => {
     const arena = ready(kit, 60)
     cast(arena, 1)
     // 60 focus against 30: 1 + 1 × 1.6 = 2.6 times.
-    expect(damageOf(arena, 'Doom Bolt')!.damage).toBeCloseTo(5200)
+    expect(damageOf(arena, 'Doom Bolt')!.damage).toBeCloseTo(313 * 2.6)
   })
 
   it('devours your DoTs on its target with Devour', () => {
@@ -818,7 +818,7 @@ describe('Volley', () => {
     expect(arena.buffs.some((b) => b.id === 'volley')).toBe(true)
     expect(arena.current(1)!.cost).toBe(600)
     cast(arena, 1)
-    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 3, damage: 3 * 1300 })
+    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 3, damage: 3 * 203 })
     expect(arena.meter.resourceSpent.get('Inferno Orb')).toBe(600)
     expect(arena.buffs.some((b) => b.id === 'volley')).toBe(false)
     // Spent: the next one is a single hit at its usual cost.
@@ -882,7 +882,7 @@ describe('Frenzy', () => {
 })
 
 describe('Carrion Curse', () => {
-  it("costs 4 points (8 imps), curses for 20 stacks and 30 sec, and lets each minion hit take one for 90 damage, until they're gone", () => {
+  it("costs 4 points (8 imps), curses for 20 stacks and 30 sec, and lets each minion hit take one for 14 damage, until they're gone", () => {
     const kit = noCrits(kitFor(book, ['carrion-curse', null, null, null, null, null]))
     expect(kit.slots[1]).toMatchObject({ cost: 4 * IMPS, castTime: 0 })
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
@@ -896,7 +896,7 @@ describe('Carrion Curse', () => {
     run(arena, 10)
     const curse = damageOf(arena, 'Carrion Curse')!
     expect(curse.hits).toBe(20)
-    expect(curse.damage).toBeCloseTo(20 * 90)
+    expect(curse.damage).toBeCloseTo(20 * 14)
     expect(target.curses).toHaveLength(0)
   })
 })
@@ -918,7 +918,7 @@ describe("Carrion Curse's tree", () => {
   it('puts more stacks on with Deep Curse, and makes each deal more with Feast', () => {
     const e = curseKit({ 'deep-curse': 2, feast: 3 }).slots[1]!.effects[0]
     expect(e.stacks).toBe(26)
-    expect(e.amount).toBeCloseTo(90 * 1.3)
+    expect(e.amount).toBeCloseTo(14 * 1.3)
   })
 
   it('puts a stack back for your direct damage with Gorging Hex, never past the start', () => {
@@ -954,7 +954,7 @@ describe("Carrion Curse's tree", () => {
     const taken = damageOf(arena, 'Carrion Curse')!.hits
     const splash = damageOf(arena, 'Carrion Curse splash')!
     expect(splash.hits).toBeGreaterThan(taken)
-    expect(splash.damage / splash.hits).toBeCloseTo(90 * 0.3)
+    expect(splash.damage / splash.hits).toBeCloseTo(14 * 0.3)
   })
 
   it('makes your minions last longer for every stack taken with Swarming Brood: ghouls, since imps never leave', () => {
@@ -1008,13 +1008,13 @@ describe('Festering Wound', () => {
       cast(arena, 1)
       run(arena, 1)
     }
-    expect(damageOf(arena, 'Festering Wound')).toMatchObject({ hits: 12, damage: 12 * 350 })
+    expect(damageOf(arena, 'Festering Wound')).toMatchObject({ hits: 12, damage: 12 * 55 })
     const wound = arena.enemies.flatMap((e) => e.dots).find((d) => d.name === 'Wound Rot')!
     expect(wound.count).toBe(10)
-    // Ten stacks tick for 10 × 35 each second, and they all run out together 6 sec after the last cast.
+    // Ten stacks tick for 10 × 5.5 each second, and they all run out together 6 sec after the last cast.
     const before = damageOf(arena, 'Wound Rot')!.damage
     run(arena, 1)
-    expect(damageOf(arena, 'Wound Rot')!.damage - before).toBeCloseTo(350)
+    expect(damageOf(arena, 'Wound Rot')!.damage - before).toBeCloseTo(10 * 5.5)
     run(arena, 6)
     expect(arena.enemies.flatMap((e) => e.dots)).toHaveLength(0)
   })
@@ -1024,7 +1024,7 @@ describe('Raise Ghoul', () => {
   it('raises ghouls that fight on their own, up to 3, and fall when their time runs out', () => {
     const kit = noCrits(kitFor(artifact('ashwood-longbow'), ['raise-ghoul', null, null, null, null, null]))
     expect(kit.slots[1]).toMatchObject({ cost: 30, castTime: 2 })
-    expect(kit.slots[1]!.effects[0]).toMatchObject({ type: 'summon', amount: 150, interval: 2, duration: 24, max: 3 })
+    expect(kit.slots[1]!.effects[0]).toMatchObject({ type: 'summon', amount: 23, interval: 2, duration: 24, max: 3 })
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
     // Raise Ghoul costs 3, so 30 focus each on the bow.
@@ -1037,7 +1037,7 @@ describe('Raise Ghoul', () => {
     expect(arena.summons).toHaveLength(3)
     run(arena, 6)
     expect(damageOf(arena, 'Ghoul')?.damage).toBeGreaterThan(0)
-    expect(damageOf(arena, 'Ghoul')!.damage % 150).toBe(0)
+    expect(damageOf(arena, 'Ghoul')!.damage % 23).toBe(0)
     run(arena, 24)
     expect(arena.summons).toHaveLength(0)
   })
@@ -1058,7 +1058,7 @@ describe('Raise Ghoul', () => {
     )
     const ghoul = kit.slots[1]!.effects[0]
     expect(ghoul.interval).toBeCloseTo(1.5)
-    expect(ghoul.amount).toBeCloseTo(150 * 1.18)
+    expect(ghoul.amount).toBeCloseTo(23 * 1.18)
     expect(ghoul.fury).toBe(4)
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
@@ -1099,7 +1099,7 @@ describe('Raise Ghoul', () => {
       }),
     )
     const ghoul = kit.slots[1]!.effects[0]
-    expect(ghoul).toMatchObject({ max: 5, explode: 300, explodeLeft: 60 })
+    expect(ghoul).toMatchObject({ max: 5, explode: 47, explodeLeft: 9.4 })
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.player.pos = { x: 30, y: 30 }
     for (let i = 0; i < 5; i++) {
@@ -1117,14 +1117,14 @@ describe('Raise Ghoul', () => {
     const left = oldest.endsAt - arena.time
     const blast = damageOf(arena, 'Corpse Explosion')!
     expect(blast.hits).toBeGreaterThan(0)
-    expect(blast.damage).toBeCloseTo(300 * blast.hits + 60 * left, 0)
-    // The rest run out with no time left: just the 300 each.
+    expect(blast.damage).toBeCloseTo(47 * blast.hits + 9.4 * left, 0)
+    // The rest run out with no time left: just the 47 each.
     const before = blast.damage
     const hitsBefore = blast.hits
     run(arena, 40)
     expect(arena.summons).toHaveLength(0)
     const after = damageOf(arena, 'Corpse Explosion')!
-    expect(after.damage - before).toBeCloseTo(300 * (after.hits - hitsBefore), 0)
+    expect(after.damage - before).toBeCloseTo(47 * (after.hits - hitsBefore), 0)
   })
 })
 
@@ -1132,9 +1132,9 @@ describe('group buffs and shared ultimates', () => {
   it('give the whole group their stats, you included', () => {
     const kit = kitFor(artifact('lifewarden-staff'), [null, null, null, null, null, 'vitality-aura'])
     expect(kit.groupStats.healthPct).toBe(8)
-    expect(kit.character.stats.health).toBe(Math.round(2400 * 1.08))
+    expect(kit.character.stats.health).toBe(Math.round(1000 * 1.08))
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
-    expect(arena.allies.find((a) => a.name === 'Tank')!.maxHp).toBeCloseTo(30000 * 1.08)
+    expect(arena.allies.find((a) => a.name === 'Tank')!.maxHp).toBeCloseTo(2332 * 1.08)
   })
 
   it('share Fervor between roles and give its haste to the group', () => {
@@ -1186,7 +1186,7 @@ describe('Overlord', () => {
     const volley = damageOf(arena, 'Overlord')!
     // Three volleys or so, each on the big dummy and the small ones around it.
     expect(volley.hits).toBeGreaterThan(5)
-    expect(volley.damage / volley.hits).toBeCloseTo(150)
+    expect(volley.damage / volley.hits).toBeCloseTo(23)
     expect(imp(arena).damage / imp(arena).hits).toBeCloseTo((imp(bare).damage / imp(bare).hits) * 1.2)
   })
 
@@ -1216,7 +1216,7 @@ describe('Overlord', () => {
     run(arena, 1)
     const volley = damageOf(arena, 'Overlord')!
     // 30% more, then 2% for each minion: 12 imps count as 6, 2 to a point.
-    expect(volley.damage / volley.hits).toBeCloseTo(150 * 1.3 * 1.12)
+    expect(volley.damage / volley.hits).toBeCloseTo(23 * 1.3 * 1.12)
   })
 
   it('lasts longer for every minion that falls with Undying Master, and calls a meteor at 5 with Impending Doom', () => {
@@ -1231,7 +1231,7 @@ describe('Overlord', () => {
     // The fifth called a meteor down.
     const meteor = damageOf(arena, 'Meteor')!
     expect(meteor.hits).toBeGreaterThan(0)
-    expect(meteor.damage / meteor.hits).toBeCloseTo(1000)
+    expect(meteor.damage / meteor.hits).toBeCloseTo(156)
     // No cap: 10 more go (20 imps), 20 sec more, past its full 30.
     arena.resource = 20
     run(arena, 0.1)
@@ -1288,10 +1288,10 @@ describe("Festering Rot's tree", () => {
   }
   const rotOn = (arena: Arena) => arena.boss.dots.find((d) => d.name === 'Festering Rot')!
 
-  it('costs 3 points (6 imps) and adds a stack of 20 a second for 24 sec', () => {
+  it('costs 3 points (6 imps) and adds a stack of 3.1 a second for 24 sec', () => {
     const a = rotKit().slots[1]!
     expect(a).toMatchObject({ cost: 3 * IMPS, castTime: 0 })
-    expect(a.effects[0]).toMatchObject({ amount: 20, duration: 24, interval: 1, stacks: 1 })
+    expect(a.effects[0]).toMatchObject({ amount: 3.1, duration: 24, interval: 1, stacks: 1 })
   })
 
   it('costs 2 more for 2 stacks at a time with Swollen Rot, and ticks every 0.8 sec with Quickening Rot', () => {
@@ -1326,9 +1326,9 @@ describe("Festering Rot's tree", () => {
     expect(damageOf(arena, 'Festering Rot')).toBeUndefined()
     run(arena, 14.1)
     const burst = damageOf(arena, 'Festering Rot burst')!
-    // 20 × 1.12 a second for 24 sec, on the boss and every small dummy within 8 yd of it.
+    // 3.1 × 1.12 a second for 24 sec, on the boss and every small dummy within 8 yd of it.
     expect(burst.hits).toBeGreaterThan(1)
-    expect(burst.damage / burst.hits).toBeCloseTo(20 * 1.12 * 24)
+    expect(burst.damage / burst.hits).toBeCloseTo(3.1 * 1.12 * 24)
     expect(arena.boss.dots.some((d) => d.name === 'Festering Rot')).toBe(false)
   })
 
@@ -1366,7 +1366,7 @@ describe('the Fire Staff', () => {
     expect(arena.resourceRegen()).toBe(0)
     // The first Fireball lands, restores 20, and starts the fight: 30 a second from then.
     cast(arena, 0)
-    expect(damageOf(arena, 'Fireball')).toMatchObject({ hits: 1, damage: 330 })
+    expect(damageOf(arena, 'Fireball')).toMatchObject({ hits: 1, damage: 52 })
     expect(arena.resource).toBeCloseTo(20, 0)
     run(arena, 1)
     expect(arena.resource).toBeCloseTo(50, 0)
@@ -1436,9 +1436,9 @@ describe('the Fire Staff', () => {
     const arena = ready(allCrits(staffKit({ cinders: 2 })))
     cast(arena, 0)
     run(arena, 4.5)
-    // 40% of a 495 crit (330 × 1.5), over 4 ticks.
+    // 40% of a 78 crit (52 × 1.5), over 4 ticks.
     expect(damageOf(arena, 'Cinders')?.hits).toBe(4)
-    expect(damageOf(arena, 'Cinders')?.damage).toBeCloseTo(0.4 * 330 * 1.5, 0)
+    expect(damageOf(arena, 'Cinders')?.damage).toBeCloseTo(0.4 * 52 * 1.5, 0)
   })
 
   it('stokes regeneration with every Fireball hit with Bellows, up to 5 stacks', () => {
@@ -1468,12 +1468,12 @@ describe('Inferno Orb', () => {
   }
   const overheat = (arena: Arena) => arena.buffs.find((b) => b.id === 'inferno-orb:charge')?.stacks ?? 0
 
-  it('is a 4 sec cast for 300 mana on the Fire Staff that hits for 1,300', () => {
+  it('is a 4 sec cast for 300 mana on the Fire Staff that hits for 203', () => {
     const arena = ready(noCrits(pyroKit()))
     expect(arena.current(1)!.castTime).toBe(4)
     expect(arena.current(1)!.cost).toBe(300)
     cast(arena, 1)
-    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 1, damage: 1300 })
+    expect(damageOf(arena, 'Inferno Orb')).toMatchObject({ hits: 1, damage: 203 })
   })
 
   it('becomes instant for a stack of Overheat every 16 direct-damage crits, one at a time, used by the cast', () => {
@@ -1503,7 +1503,7 @@ describe('Inferno Orb', () => {
   it('casts slower and hits harder with Slow Burn, and costs less with Lean Burn', () => {
     const a = pyroKit({ 'slow-burn': 2, 'lean-burn': 2 }).slots[1]!
     expect(a.castTime).toBe(5)
-    expect(a.effects[0].amount).toBeCloseTo(1300 * 1.3)
+    expect(a.effects[0].amount).toBeCloseTo(203 * 1.3)
     expect(a.cost).toBeCloseTo(210)
   })
 
@@ -1525,7 +1525,7 @@ describe('Inferno Orb', () => {
     const a = pyroKit({ 'certain-ruin': 1 }).slots[1]!
     expect(a.effects[0].critChance).toBe(100)
     // 5% critical chance from the sheet: 5% more damage.
-    expect(a.effects[0].amount).toBeCloseTo(1300 * 1.05)
+    expect(a.effects[0].amount).toBeCloseTo(203 * 1.05)
   })
 
   it('burns its target for 30% of the hit over 6 sec with Afterburn', () => {
@@ -1533,9 +1533,9 @@ describe('Inferno Orb', () => {
     cast(arena, 1)
     run(arena, 6.5)
     expect(damageOf(arena, 'Afterburn')?.hits).toBe(6)
-    // About 30% of the 1,300 hit (the sim's DoT ticks round a little above).
-    expect(damageOf(arena, 'Afterburn')?.damage).toBeGreaterThan(0.3 * 1300 * 0.95)
-    expect(damageOf(arena, 'Afterburn')?.damage).toBeLessThan(0.3 * 1300 * 1.15)
+    // About 30% of the 203 hit (the sim's DoT ticks round a little above).
+    expect(damageOf(arena, 'Afterburn')?.damage).toBeGreaterThan(0.3 * 203 * 0.95)
+    expect(damageOf(arena, 'Afterburn')?.damage).toBeLessThan(0.3 * 203 * 1.15)
   })
 })
 
@@ -1563,7 +1563,7 @@ describe('Ember Flurry, a channel', () => {
     expect(arena.resource).toBeCloseTo(750, 0)
     run(arena, 2.95)
     // A fireball at once and every 0.25 sec: 12 in 3 sec; three seconds paid.
-    expect(damageOf(arena, 'Ember Flurry')).toMatchObject({ hits: 12, damage: 12 * 240 })
+    expect(damageOf(arena, 'Ember Flurry')).toMatchObject({ hits: 12, damage: 12 * 38 })
     expect(arena.meter.resourceSpent.get('Ember Flurry')).toBe(750)
   })
 
@@ -1606,7 +1606,7 @@ describe('Ember Flurry, a channel', () => {
     start(arena)
     run(arena, 1.95)
     expect(buffOn(arena, 'rising-inferno')?.stacks).toBe(8)
-    expect(arena.current(1)!.effects[0].amount).toBeCloseTo(240 * 1.24)
+    expect(arena.current(1)!.effects[0].amount).toBeCloseTo(38 * 1.24)
     start(arena)
     expect(buffOn(arena, 'rising-inferno')).toBeUndefined()
   })
@@ -1616,9 +1616,9 @@ describe('Ember Flurry, a channel', () => {
     start(arena)
     run(arena, 3.95)
     // Sixteen fireballs but only four burns (at 0, 1, 2 and 3 sec; Jules, 30 Nov 2026: "cannot occur more than once every 1
-    // second"), 30 a second each on its own timer: 3 + 2 + 1 ticks have come by 3.95 sec.
+    // second"), 4.7 a second each on its own timer: 3 + 2 + 1 ticks have come by 3.95 sec.
     expect(damageOf(arena, 'Ember Flurry')?.hits).toBe(16)
-    expect(damageOf(arena, 'Smouldering Wake')?.damage).toBe(6 * 30)
+    expect(damageOf(arena, 'Smouldering Wake')?.damage).toBe(6 * 4.7)
   })
 
   it('calls down fire meteors now and then with Meteor Fall', () => {
@@ -1654,7 +1654,7 @@ describe('Rain of Fire, a channel that pays with every fall', () => {
     start(arena)
     run(arena, 2.95)
     // The big dummy and the four small ones, three falls.
-    expect(damageOf(arena, 'Rain of Fire')).toMatchObject({ hits: 15, damage: 15 * 300 })
+    expect(damageOf(arena, 'Rain of Fire')).toMatchObject({ hits: 15, damage: 15 * 47 })
     expect(arena.meter.resourceSpent.get('Rain of Fire')).toBe(600)
   })
 
@@ -1703,7 +1703,7 @@ describe('Rain of Fire, a channel that pays with every fall', () => {
       run(arena, 0.99)
       arena.resource = 1000
     }
-    expect(damageOf(arena, 'Inferno Crown')).toMatchObject({ hits: 5, damage: 5 * 900 })
+    expect(damageOf(arena, 'Inferno Crown')).toMatchObject({ hits: 5, damage: 5 * 141 })
   })
 })
 
@@ -1713,7 +1713,7 @@ describe('what a channel aims at', () => {
   const ROOM = {
     ...DUMMIES,
     extraEnemies: [
-      { name: 'Left', pos: { x: 15, y: 20 }, maxHp: 1600 },
+      { name: 'Left', pos: { x: 15, y: 20 }, maxHp: 250 },
       { name: 'Right', pos: { x: 45, y: 20 }, maxHp: 1e9 },
     ],
   }
@@ -1737,9 +1737,9 @@ describe('what a channel aims at', () => {
     arena.press(1)
     arena.step(DT, aimAt(LEFT))
     runAimed(arena, 1, RIGHT)
-    expect(enemy(arena, 'Left').hp).toBeLessThan(1600)
+    expect(enemy(arena, 'Left').hp).toBeLessThan(250)
     expect(enemy(arena, 'Right').hp).toBe(enemy(arena, 'Right').maxHp)
-    // 240 every 0.25 sec kills the left one in under 2 sec; then the one nearest the crosshair.
+    // 38 every 0.25 sec kills the left one in under 2 sec; then the one nearest the crosshair.
     runAimed(arena, 2, RIGHT)
     // A dead add leaves the fight.
     expect(arena.enemies.some((e) => e.name === 'Left')).toBe(false)
@@ -1752,7 +1752,7 @@ describe('what a channel aims at', () => {
     arena.step(DT, aimAt(LEFT))
     runAimed(arena, 1.5, LEFT)
     const hpThere = enemy(arena, 'Left').hp
-    expect(hpThere).toBeLessThan(1600)
+    expect(hpThere).toBeLessThan(250)
     // The left one steps out of the fire; the rain keeps falling where it was.
     enemy(arena, 'Left').pos = { x: 25, y: 30 }
     runAimed(arena, 2, { x: 25, y: 30 })

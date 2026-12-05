@@ -11,7 +11,7 @@ const healer = { role: 'healer', kind: 'heal', columns: 4, pointsPerRow: 2 } as 
 // ---------- Mend: direct heal ----------
 
 /** Mend's heal before talents: Echoing Mend's second heal is a share of it. */
-const MEND = 2400
+const MEND = 375
 
 export const mend: TreeDef = {
   ...healer,
@@ -160,7 +160,7 @@ export const chainHeal: TreeDef = {
     castTime: 2,
     cooldown: 6,
     range: 40,
-    effects: [{ type: 'chain', amount: 1900, bounces: 2, falloff: 25, radius: 12, target: 'lowest', tags: ['chain'] }],
+    effects: [{ type: 'chain', amount: 297, bounces: 2, falloff: 25, radius: 12, target: 'lowest', tags: ['chain'] }],
     text:
       'Heals the lowest-health ally within {yd(range)} yd for {int(e0.amount)}, then jumps to the next ' +
       'most injured ally within {yd(e0.radius)} yd, up to {e0.bounces} times. Each jump heals ' +
@@ -273,7 +273,7 @@ export const healingRain: TreeDef = {
     cooldown: 10,
     range: 40,
     // Rains can overlap: an ally under two is healed by both.
-    effects: [zone(220, 10, 1, 12, 'lowest')],
+    effects: [zone(34, 10, 1, 12, 'lowest')],
     text:
       'Rains light around the lowest-health ally within {yd(range)} yd. Every ally within ' +
       '{yd(e0.radius)} yd of it is healed for {overTime(e0)}. Rains can overlap.{if e0.follow} The ' +
@@ -330,7 +330,7 @@ export const healingRain: TreeDef = {
       name: 'Downburst',
       row: 1,
       col: 2,
-      per: [800, 1600],
+      per: [125, 250],
       text: 'When placed, Healing Rain heals for {} more, shared out among the injured allies inside it.',
       does: (v) => [plus('opening', 'healing-rain', v)],
     }),
@@ -397,7 +397,7 @@ export const renew: TreeDef = {
   spec: {
     cost: 120,
     range: 40,
-    effects: [hot(150, 18, 1, 'lowest-missing')],
+    effects: [hot(23, 18, 1, 'lowest-missing')],
     text:
       'Heals the lowest-health ally within {yd(range)} yd {if e0.copies > 1}who has fewer than ' +
       "{e0.copies} of your Renews{else}who doesn't have Renew{end} for {overTime(e0)}.",
@@ -509,7 +509,7 @@ export const bloom: TreeDef = {
     cost: 60,
     cooldown: 8,
     range: 40,
-    effects: [{ type: 'bloom', amount: 900, extraCost: 30, target: 'all' }],
+    effects: [{ type: 'bloom', amount: 141, extraCost: 30, target: 'all' }],
     text:
       'Heals every ally within {yd(range)} yd who has one of your heal-over-time effects or stands in ' +
       'one of your zones for {int(e0.amount)}. Costs {int(e0.extraCost)} more {resource} for each ally ' +
@@ -617,7 +617,7 @@ export const conduit: TreeDef = {
   spec: {
     range: 40,
     passive: { on: 'hit', match: 'main-attack' },
-    effects: [{ type: 'chain', amount: 250, bounces: 0, falloff: 20, radius: 10, target: 'lowest', tags: ['chain'] }],
+    effects: [{ type: 'chain', amount: 39, bounces: 0, falloff: 20, radius: 10, target: 'lowest', tags: ['chain'] }],
     text:
       'Passive. Whenever your main attack hits, {if e0.targets > 1}the {e0.targets} lowest-health ' +
       'allies{else}the lowest-health ally{end} within {yd(range)} yd is healed for ' +

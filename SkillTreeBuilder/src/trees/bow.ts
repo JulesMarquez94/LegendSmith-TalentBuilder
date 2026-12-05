@@ -43,7 +43,7 @@ const tree: TreeDef = {
     tags: ['main-attack', 'ranged'],
     range: 40,
     castTime: CAST,
-    effects: [damage(330), { type: 'restore', restore: 1 }],
+    effects: [damage(52), { type: 'restore', restore: 1 }],
     text:
       'Shoot the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. Gives ' +
       '{int(e1.restore)} {resource}.',
@@ -164,13 +164,13 @@ const tree: TreeDef = {
       col: 2,
       requires: 'focused-mind',
       text:
-        'Swift Arrow also leaves a bleed on its target: 25 damage every sec for 5 sec. Over those 5 sec it gives ' +
+        'Swift Arrow also leaves a bleed on its target: 3.9 damage every sec for 5 sec. Over those 5 sec it gives ' +
         'you a quarter of that arrow’s focus again, spread over the 5 sec in whole focus (12 focus gives 3 more, as 0, 1, 0, 1, 1). ' +
         'It never stacks: another arrow on a bleeding target adds 5 sec, and its focus, to the bleed. Nothing ' +
         'else makes it last longer.',
       does: () => [
         proc('hit', ARROW, [
-          apply(dot(25, BLEED, 1, 'event', { name: 'Barbed Arrow', fixedDuration: true, addsDuration: true })),
+          apply(dot(3.9, BLEED, 1, 'event', { name: 'Barbed Arrow', fixedDuration: true, addsDuration: true })),
           { do: 'trickle', pct: 25, seconds: BLEED, extends: true },
         ]),
       ],

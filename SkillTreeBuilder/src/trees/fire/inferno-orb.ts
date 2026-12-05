@@ -20,8 +20,8 @@ const SLOW = [0.5, 1]
 const SLOW_PCT = [15, 30]
 
 /** Its hit: 1,800 at first, 1,500 on 30 Nov 2026 (Jules: "so it not so worth it to cast"), 1,300 on 4 Dec (Jules: "the fire orbs
- * does too much damage. So let's reduce that a little bit"). */
-const HIT = 1300
+ * does too much damage. So let's reduce that a little bit"), 203 on 5 Dec in the squish (every number ÷6.4, written for level 1). */
+const HIT = 203
 
 export const infernoOrb: TreeDef = {
   id: 'inferno-orb',

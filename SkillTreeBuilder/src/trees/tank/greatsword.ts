@@ -32,7 +32,7 @@ const tree: TreeDef = {
     tags: ['main-attack', 'melee'],
     range: 5,
     gcd: 1.5,
-    effects: [damage(220, 'target', { radius: 5 }), { type: 'restore', restore: 0.7 }],
+    effects: [damage(34, 'target', { radius: 5 }), { type: 'restore', restore: 0.7 }],
     text:
       'Swing at the enemy nearest your crosshair within {yd(range)} yd, hitting it and every enemy ' +
       'within {yd(e0.radius)} yd of it for {int(e0.amount)} damage. Gives {counted(e1.restore)}.',
@@ -45,7 +45,7 @@ const tree: TreeDef = {
       name: 'Riposte',
       row: 0,
       col: 0,
-      per: [250, 500],
+      per: [39, 78],
       text: 'When you parry, you strike back at the attacker for {} damage.',
       does: (v) => [proc('parry', 'parry', [apply(damage(v, 'event', { name: 'Riposte' }))])],
     }),

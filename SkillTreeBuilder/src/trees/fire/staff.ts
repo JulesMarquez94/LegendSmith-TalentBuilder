@@ -47,7 +47,7 @@ const tree: TreeDef = {
     castTime: CAST,
     range: 40,
     // 0.2 of a point: 20 mana.
-    effects: [{ type: 'damage', amount: 330 }, { type: 'restore', restore: 0.2 }],
+    effects: [{ type: 'damage', amount: 52 }, { type: 'restore', restore: 0.2 }],
     text:
       'Hurl a ball of fire at the enemy nearest your crosshair within {yd(range)} yd for ' +
       '{int(e0.amount)} damage. Restores {int(e1.restore)} mana.',

@@ -29,7 +29,7 @@ export const overlord: TreeDef = {
     cost: 4,
     cooldown: 30,
     range: 40,
-    effects: [summon(150, 2, 30, 1, { name: 'Overlord', radius: 6, empower: 20 })],
+    effects: [summon(23, 2, 30, 1, { name: 'Overlord', radius: 6, empower: 20 })],
     text:
       'Summons an Overlord for {sec(e0.duration)} sec ({if e0.max > 1}up to {e0.max} at a ' +
       'time{else}only one at a time{end}). Every {sec(e0.interval)} sec it casts Shadow Bolt Volley at ' +
@@ -116,7 +116,7 @@ export const overlord: TreeDef = {
       row: 2,
       col: 3,
       requires: 'undying-master',
-      per: [500, 1000],
+      per: [78, 156],
       text:
         'Every minion of yours that dies or runs out gives the Overlord a stack of Impending Doom. At 5, it calls a ' +
         'meteor down on your target, dealing {} damage to every enemy within 5 yd.',

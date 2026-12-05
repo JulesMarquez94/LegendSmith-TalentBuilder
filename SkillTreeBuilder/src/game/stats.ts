@@ -1,11 +1,11 @@
 import type { CharStat, CharStats } from './types.ts'
 
 /**
- * A level 60 hero with nothing equipped. Health matches the overview's character screen (2,400 +
- * trinkets). Health and Power grow with level: see `levelShare` and `levelPower`.
+ * A level 1 hero with nothing equipped: 1,000 Health. Health and Power grow with level (`levelStrength`,
+ * `levelPower`): 2,000 Health and +100% Power at 60. Was 2,400 at 60 before the 5 Dec 2026 squish.
  */
 export const BASE_STATS: CharStats = {
-  health: 2400,
+  health: 1000,
   healthPct: 0,
   power: 0,
   haste: 0,
@@ -56,7 +56,7 @@ export const STAT_INFO: Record<CharStat, StatInfo> = {
     label: 'Health',
     color: '#ffffff',
     unit: 'flat',
-    help: 'Flat. From your level (800 at level 1, 2,400 at 60) and trinket item level.',
+    help: 'Flat. From your level (1,000 at level 1, 2,000 at 60) and trinket item level.',
   },
   healthPct: {
     label: 'Max health',
@@ -69,7 +69,7 @@ export const STAT_INFO: Record<CharStat, StatInfo> = {
     color: '#ffffff',
     unit: '%',
     help:
-      'Your base: from your level (+0% at 1, +200% at 60) and trinket item level, nothing else. Every heal, shield ' +
+      'Your base: from your level (+0% at 1, +100% at 60) and trinket item level, nothing else. Every heal, shield ' +
       'and damage number is its base × (1 + Power); talents and other bonuses multiply on top.',
   },
   haste: {

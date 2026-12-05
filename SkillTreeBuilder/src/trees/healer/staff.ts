@@ -29,7 +29,7 @@ const tree: TreeDef = {
     castTime: CAST,
     range: 40,
     effects: [
-      { type: 'damage', amount: 450 },
+      { type: 'damage', amount: 70 },
       { type: 'restore', restore: 20 },
     ],
     text:

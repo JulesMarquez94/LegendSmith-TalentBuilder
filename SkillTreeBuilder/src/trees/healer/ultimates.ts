@@ -23,7 +23,7 @@ export const miracle: TreeDef = {
   spec: {
     cooldown: 120,
     range: 40,
-    effects: [heal(6000, 'all')],
+    effects: [heal(938, 'all')],
     text: 'Instantly heals every ally within {yd(range)} yd for {int(e0.amount)}.',
   },
   talents: [
@@ -54,8 +54,8 @@ export const miracle: TreeDef = {
       row: 1,
       col: 0,
       requires: 'greater-miracle',
-      text: 'Miracle also leaves a heal-over-time effect on everyone it heals: 400 every 2 sec for 6 sec.',
-      does: () => [grant('miracle', hot(400, 6, 2, 'same', { name: 'Afterglow' }))],
+      text: 'Miracle also leaves a heal-over-time effect on everyone it heals: 63 every 2 sec for 6 sec.',
+      does: () => [grant('miracle', hot(63, 6, 2, 'same', { name: 'Afterglow' }))],
     }),
     talent({
       id: 'second-miracle',
@@ -95,7 +95,7 @@ export const sanctuary: TreeDef = {
   spec: {
     cooldown: 150,
     range: 40,
-    effects: [zone(600, 12, 1, 15, 'lowest-missing')],
+    effects: [zone(94, 12, 1, 15, 'lowest-missing')],
     text:
       'Creates a {yd(e0.radius)} yd sanctuary around the lowest-health ally within {yd(range)} yd who ' +
       "isn't in one, for {sec(e0.duration)} sec. Everyone inside is healed for {int(e0.amount)} every " +
@@ -170,7 +170,7 @@ export const lifetide: TreeDef = {
   spec: {
     cooldown: 120,
     range: 40,
-    effects: [hot(900, 10, 1, 'all', { growth: -15 })],
+    effects: [hot(141, 10, 1, 'all', { growth: -15 })],
     text:
       'Every ally within {yd(range)} yd heals for {int(e0.amount)} on the first tick, then ' +
       '{-e0.growth}% less with each tick, every {sec(e0.interval)} sec for {sec(e0.duration)} sec, for ' +

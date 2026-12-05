@@ -1,6 +1,7 @@
 import { int } from '../format.ts'
 import { comboStrength, matches, spendStrength, tickAmount, type Kit, type ResolvedProc } from '../resolve.ts'
 import { RUN_SPEED } from '../stats.ts'
+import { HARD } from '../../talents/levels.ts'
 import type {
   Action,
   BuffSpec,
@@ -366,6 +367,8 @@ export interface ArenaOptions {
   /** Allies (and you) stop at 1 health. */
   noDeaths: boolean
   seed: number
+  /** Hard mode: the boss, its adds and every hit they deal ×1.4 (`HARD`). Read when the fight is made. */
+  hard: boolean
 }
 
 /** Who did what, passed down from a cast to its effects and on to procs. */
@@ -475,10 +478,13 @@ export class Arena {
   /** Where a teleport with a return window takes you back to, and until when (Recall). */
   recall: { treeId: string; pos: Vec; until: number } | null = null
   /**
-   * Fights are written for level 60. At a lower level the boss, its adds, the bots and every hit you
-   * take shrink with your Health and power (`levelShare`), so a fight is as hard at any level.
+   * Fights are written for level 1, on Normal: even for a character of that level with no gear. At a
+   * higher level the bots grow with your level's strength (`levelStrength`, ×2 at 60), and so do the
+   * boss, its adds and every hit you take, times `HARD` on Hard: your gear is your edge at any level.
    */
-  private readonly share: number
+  private readonly strength: number
+  /** The enemies' side: your level's strength, ×1.4 on Hard. */
+  private readonly foes: number
   stackUntil = 0
   ended: 'victory' | 'wipe' | null = null
   notice: { text: string; t: number } | null = null
@@ -518,9 +524,10 @@ export class Arena {
 
   constructor(kit: Kit, scenario: Scenario, options: Partial<ArenaOptions> = {}) {
     this.kit = kit
-    this.share = kit.levelShare
     this.scenario = scenario
-    this.options = { damageScale: 1, noDeaths: scenario.noDeaths, seed: 1, ...options }
+    this.options = { damageScale: 1, noDeaths: scenario.noDeaths, seed: 1, hard: false, ...options }
+    this.strength = kit.levelStrength
+    this.foes = this.strength * (this.options.hard ? HARD : 1)
     this.rng = mulberry32(this.options.seed)
     this.decks = new Decks(this.rng)
     this.resourceName = kit.resource
@@ -533,16 +540,16 @@ export class Arena {
     if (tankSeat >= 0) {
       home = party[tankSeat].home
       const maxHp = party.find((t) => t.role !== 'tank')?.maxHp ?? party[tankSeat].maxHp
-      if (scenario.botHealer) party[tankSeat] = { name: 'Bot healer', role: 'healer', maxHp, home: scenario.playerHome, dps: 1000 }
+      if (scenario.botHealer) party[tankSeat] = { name: 'Bot healer', role: 'healer', maxHp, home: scenario.playerHome, dps: 78 }
       else party.splice(tankSeat, 1)
     }
     this.player = this.makeAlly('You', youHeal ? 'healer' : kit.role, kit.character.stats.health, home, 0, true)
     // A damage dealer brings no healing, so a bot takes the healer's seat.
     if (!youHeal && scenario.botHealer && !party.some((t) => t.role === 'healer')) {
       const seat = [...party].reverse().find((t) => t.role === 'damage')
-      if (seat) Object.assign(seat, { name: 'Bot healer', role: 'healer', dps: 1000 })
+      if (seat) Object.assign(seat, { name: 'Bot healer', role: 'healer', dps: 78 })
     }
-    for (const t of party) this.makeAlly(t.name, t.role, t.maxHp * this.share, t.home, t.dps * this.share, false)
+    for (const t of party) this.makeAlly(t.name, t.role, t.maxHp * this.strength, t.home, t.dps * this.strength, false)
     this.applyBotHealth()
     for (const a of this.allies) a.hp = a.maxHp * scenario.startHealth
     this.enemies.push(this.makeEnemy(scenario.boss.name, { ...ARENA.boss }, scenario.boss.maxHp, ARENA.bossRadius, true))
@@ -591,8 +598,8 @@ export class Arena {
       name,
       pos: { ...pos },
       radius,
-      maxHp: maxHp * this.share,
-      hp: maxHp * this.share,
+      maxHp: maxHp * this.foes,
+      hp: maxHp * this.foes,
       alive: true,
       isBoss,
       dots: [],
@@ -606,7 +613,7 @@ export class Arena {
   // ---------- Build changes ----------
 
   /** Changes the damage slider or "nobody dies" mid-fight. */
-  setOptions(options: Partial<Omit<ArenaOptions, 'seed'>>) {
+  setOptions(options: Partial<Omit<ArenaOptions, 'seed' | 'hard'>>) {
     Object.assign(this.options, options)
   }
 
@@ -2676,7 +2683,7 @@ export class Arena {
         const target = this.byHealth(alive)[0]
         if (!healer || !target) break
         const received = target.isPlayer ? this.stats().healingTaken : (this.groupStats().healingTaken ?? 0)
-        const amount = ev.amount * this.share * (1 + received / 100)
+        const amount = ev.amount * this.strength * (1 + received / 100)
         target.hp = Math.min(target.maxHp, target.hp + amount)
         this.text(target.pos, `+${int(amount)}`, '#9aa79d', false)
         break
@@ -2742,7 +2749,7 @@ export class Arena {
   private damage(a: Ally, written: number, source: string, quiet = false, swing?: Enemy) {
     if (!a.alive || written <= 0) return
     this.engage()
-    let amount = written * this.share
+    let amount = written * this.foes
     const group = this.groupStats()
     const parry = swing && a.isPlayer ? this.stats().parry : 0
     if (this.decks.draw('parry', parry)) {
@@ -2762,7 +2769,7 @@ export class Arena {
     if (transfer > 0 && amount <= a.maxHp) {
       const moved = (amount * transfer) / 100
       amount -= moved
-      this.damage(this.player, moved / this.share, source, true)
+      this.damage(this.player, moved / this.foes, source, true)
     }
     const zoneDr = Math.max(0, ...this.zones.filter((z) => !z.hostile && dist(z.pos, a.pos) <= z.radius).map((z) => z.damageReduction))
     const ownDr = a.isPlayer ? this.stats().damageReduction : (group.damageReduction ?? 0)

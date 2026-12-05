@@ -1,8 +1,12 @@
-import { STAT_INFO } from './stats.ts'
+import { GEAR_TIERS, MAX_LEVEL, strengthAt, tierOf } from '../talents/levels.ts'
+import { BASE_STATS, STAT_INFO } from './stats.ts'
 import type { CharStat, CharStats } from './types.ts'
 
 // Trinket rules from the overview's "Trinkets and item cards", with names as in WoW:
-// - item level sets Power (a %) and Health (flat), always on the item;
+// - item level sets Power (a %) and Health (flat), always on the item: gear comes at levels 1, 20, 40 and
+//   60 only (an item below 60 counts as its tier's level), and a full set of 12 at its tier's level adds a
+//   quarter of that level's own Health and Power, a fifth of the total (Jules, 5 Dec 2026: 80% from levels,
+//   20% from gear); past 60 item level keeps counting, so the gear share grows;
 // - two stats, no more; Echo and Minion power are special affixes that take one of the two;
 // - rarity sets the stats' size (common a quarter of epic, uncommon a half, rare three quarters), each
 //   stat on its own scale (`FULL_EPIC_MAX`: twelve epic items leaning all the way toward Haste give
@@ -126,13 +130,19 @@ export const trinketName = (t: Trinket) => t.name?.trim() || defaultName(t)
 
 const sameName = (a: Trinket, b: Trinket) => trinketName(a).toLowerCase() === trinketName(b).toLowerCase()
 
-/**
- * Power % from item level: the overview's item cards' 0.105 per item level, times three, since a level
- * 60 hero's own +200% Power makes each point of it count a third as much.
- */
-export const trinketPower = (t: Trinket) => Math.round(t.itemLevel * 0.315 * 10) / 10
+/** % of your level's own Health and Power that a full set of 12 adds at its tier's level: a fifth of the total. */
+export const GEAR_SHARE = 25
 
-export const trinketHealth = (t: Trinket) => Math.round(t.itemLevel * 9.5)
+/** The level an item counts at: its tier below 60 (an item level of 35 is a level 20 item), its item level from 60 on. */
+export const gearLevel = (itemLevel: number) => (itemLevel >= MAX_LEVEL ? itemLevel : tierOf(itemLevel))
+
+/** Power % from item level: a twelfth of the set's quarter of that level's strength (+2.1% at 1, +4.2% at 60). */
+export const trinketPower = (t: Trinket) =>
+  Math.round(((GEAR_SHARE * strengthAt(gearLevel(t.itemLevel))) / TRINKET_SLOTS.length) * 10) / 10
+
+/** Flat Health from item level, the same way: 21 at item level 1, 42 at 60. */
+export const trinketHealth = (t: Trinket) =>
+  Math.round((BASE_STATS.health * GEAR_SHARE * strengthAt(gearLevel(t.itemLevel))) / 100 / TRINKET_SLOTS.length)
 
 /**
  * The most twelve epic items can give of each stat, every one of them leaning all the way toward it.
@@ -159,9 +169,8 @@ export function trinketStatValues(t: Trinket): [number, number] {
   return [(value * split * statScale(t.stats[0])) / 100, (value * (200 - split) * statScale(t.stats[1])) / 100]
 }
 
-/** Separate from item level: past level 60 the item level keeps climbing and this stays at 60. */
-export const requiredLevel = (itemLevel: number) =>
-  Math.min(60, itemLevel <= 50 ? itemLevel : Math.round(50 + (itemLevel - 50) / 6))
+/** The tier's level: 1, 20, 40 or 60. Past 60 the item level keeps climbing and this stays at 60. */
+export const requiredLevel = (itemLevel: number) => tierOf(Math.min(itemLevel, MAX_LEVEL))
 
 /**
  * Wears `trinket` in its slot. A worn item with the same name in another slot comes off, since a
@@ -247,7 +256,7 @@ function mainStatSet(stat: GearStat): Gear {
     TRINKET_SLOTS.map((slot, i) => {
       const stats = withIt[i % withIt.length]
       const split = stats[0] === stat ? SPLIT_MAX : SPLIT_MIN
-      return [slot, { slot, rarity: 'epic', itemLevel: 120, stats, split } satisfies Trinket]
+      return [slot, { slot, rarity: 'epic', itemLevel: 60, stats, split } satisfies Trinket]
     }),
   )
 }
@@ -277,16 +286,17 @@ export interface GearPreset {
   gear: Gear
 }
 
-const MAIN = 'Main stat · epic, item level 120, every item 150% toward it'
+const MAIN = 'Main stat · epic, item level 60, every item 150% toward it'
 const EVEN = 'Even split · 100% / 100%'
 
-const PAIR_EVEN = 'Pairs · even (100% / 100%) · epic, item level 120'
-const PAIR_LEAN = 'Pairs · one main, one low (150% / 50%) · epic, item level 120'
+const PAIR_EVEN = 'Pairs · even (100% / 100%) · epic, item level 60'
+const PAIR_LEAN = 'Pairs · one main, one low (150% / 50%) · epic, item level 60'
+const TIER = 'Tier sets · blue, even mix: the 20% gear at each tier'
 
 /** Twelve epic items of one stat pair, even or leaning (`split`, toward the first stat). */
 const pairSet = (stats: readonly [GearStat, GearStat], split?: number): Gear =>
   Object.fromEntries(
-    TRINKET_SLOTS.map((slot) => [slot, { slot, rarity: 'epic', itemLevel: 120, stats, ...(split === undefined ? {} : { split }) } satisfies Trinket]),
+    TRINKET_SLOTS.map((slot) => [slot, { slot, rarity: 'epic', itemLevel: 60, stats, ...(split === undefined ? {} : { split }) } satisfies Trinket]),
   )
 
 const statLabel = (stat: GearStat) => STAT_INFO[stat].label
@@ -299,7 +309,7 @@ export const GEAR_PRESETS: readonly GearPreset[] = [
     group: MAIN,
     gear: mainStatSet(stat),
   })),
-  { id: 'even-mix', name: 'Even mix · epic, item level 120', group: EVEN, gear: fill('epic', 120, EVEN_MIX) },
+  { id: 'even-mix', name: 'Even mix · epic, item level 60', group: EVEN, gear: fill('epic', 60, EVEN_MIX) },
   {
     id: 'common-crit',
     name: 'Critical and Haste · common, item level 60',
@@ -314,6 +324,8 @@ export const GEAR_PRESETS: readonly GearPreset[] = [
   },
   { id: 'rare-100', name: 'Haste and Potency · rare, item level 100', group: EVEN, gear: fill('rare', 100, twelve(['haste', 'potency'])) },
   { id: 'overview', name: "The overview's example set", group: EVEN, gear: OVERVIEW },
+  // One blue (rare) set per tier, every stat split evenly: what the 80/20 rule is measured with.
+  ...GEAR_TIERS.map((tier) => ({ id: `tier-${tier}`, name: `Blue set · tier ${tier}`, group: TIER, gear: fill('rare', tier, EVEN_MIX) })),
   // Every stat pair: all 12 items even, then all 12 leaning one way, then the other.
   ...ALL_PAIRS.map(([a, b]) => ({ id: `pair-${a}-${b}`, name: `${statLabel(a)} / ${statLabel(b)}`, group: PAIR_EVEN, gear: pairSet([a, b]) })),
   ...ALL_PAIRS.flatMap(([a, b]) => [
