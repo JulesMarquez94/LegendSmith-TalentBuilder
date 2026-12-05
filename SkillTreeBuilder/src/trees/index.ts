@@ -31,6 +31,8 @@ import { spear } from './spear.ts'
 import { TANK_ABILITIES } from './tank/abilities.ts'
 import { greatsword } from './tank/greatsword.ts'
 import { swordAndShield } from './tank/shield.ts'
+import { dewlightWings } from './wings/dewlight.ts'
+import { nightshadeWings } from './wings/nightshade.ts'
 
 /**
  * One talent point a level from level 9 (levels 1–8 open the slots), 52 at level 60, and no more than
@@ -41,7 +43,8 @@ export const POINT_RULES: PointRules = { total: pointsAt(MAX_LEVEL), perTree: 10
 
 /**
  * Every artifact that can be held, at least two per seat: tank, healer, melee and ranged damage (the
- * Fire Staff makes three ranged). The picker groups them by seat. Add new ones here. The Sword & Shield,
+ * Fire Staff makes three ranged). The Wings come as a pair on one animation base: Dewlight (healer) and
+ * Nightshade (ranged damage). The picker groups them by seat. Add new ones here. The Sword & Shield,
  * Greatsword, Tome of Dawn and Spear are first versions (`firstVersion`), to be replaced by their real
  * designs.
  */
@@ -55,6 +58,8 @@ export const ARTIFACTS: readonly ArtifactDef[] = [
   greatsword,
   tomeOfDawn,
   spear,
+  dewlightWings,
+  nightshadeWings,
 ]
 
 /** Every tree that can be slotted, artifact trees included. Add new trees here. */
