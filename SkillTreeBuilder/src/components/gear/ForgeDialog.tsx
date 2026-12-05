@@ -18,6 +18,7 @@ import {
   type TrinketSlot,
 } from '../../game/gear.ts'
 import { STAT_INFO } from '../../game/stats.ts'
+import { MAX_LEVEL, tierOf } from '../../talents/levels.ts'
 import { StatIcon } from '../StatIcon.tsx'
 import { ItemCard } from './ItemCard.tsx'
 
@@ -128,7 +129,11 @@ export function ForgeDialog({ slot, gear, onSave, onClose }: Props) {
                 min={1}
                 max={160}
                 value={draft.itemLevel}
-                onChange={(e) => setDraft({ ...draft, itemLevel: Number(e.target.value) })}
+                // Below 60 gear comes in tiers only (1, 20, 40): the slider snaps to them.
+                onChange={(e) => {
+                  const v = Number(e.target.value)
+                  setDraft({ ...draft, itemLevel: v >= MAX_LEVEL ? v : tierOf(v) })
+                }}
               />
             </label>
 

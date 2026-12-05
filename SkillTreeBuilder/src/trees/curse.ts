@@ -26,7 +26,7 @@ export const carrionCurse: TreeDef = {
   spec: {
     cost: 4,
     range: 40,
-    effects: [curse(90, 20, 30, { name: 'Carrion Curse' })],
+    effects: [curse(14, 20, 30, { name: 'Carrion Curse' })],
     text:
       'Curses the enemy nearest your crosshair within {yd(range)} yd with {e0.stacks} stacks for ' +
       '{sec(e0.duration)} sec. Each hit from your minions takes a stack and deals {int(e0.amount)} ' +

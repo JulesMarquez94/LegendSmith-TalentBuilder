@@ -8,7 +8,7 @@ import { apply,buff,damage,more,plus,proc,restore,stat,talent } from '../authori
 // any other weapon's: imps count in twos (`unit: 2`), so the bar is 20 imps = 10 points and a 3-point
 // spell sacrifices 6. Each imp throws a firebolt for 30 every 3 sec (the old one-a-point imps: 40 every
 // 1.5 sec); a new imp's first firebolt comes quickly, so this keeps the imps' damage where it was (about
-// 50 a second when you spend as you go). Summon Imp casts in 1.7 sec, so a 3-point spell comes about
+// 50 a second when you spend as you go). 5 Dec 2026 squish: every number ÷6.4 and written for level 1, so 4.7 a firebolt. Summon Imp casts in 1.7 sec, so a 3-point spell comes about
 // every 6 sec, like every other weapon's.
 
 /** Dark Bargain's buffs: each sacrificed imp gives one of them at random, for this long. */
@@ -43,7 +43,7 @@ const tree: TreeDef = {
     castTime: 1.7,
     effects: [{ type: 'restore', restore: 1, name: 'Summon Imp' }],
     // No duration: imps stay until a spell sacrifices them.
-    minion: { type: 'minion', name: 'Imp', amount: 30, interval: 3, target: 'target', tags: ['imp'] },
+    minion: { type: 'minion', name: 'Imp', amount: 4.7, interval: 3, target: 'target', tags: ['imp'] },
     text:
       'Summon {counted(e0.restore)}. Each imp hurls a firebolt at the enemy nearest your crosshair for ' +
       '{int(minion.amount)} damage every {sec(minion.interval)} sec, and stays until one of your spells ' +
@@ -89,7 +89,7 @@ const tree: TreeDef = {
       row: 1,
       col: 0,
       requires: 'infernal-pact',
-      per: [10, 20],
+      per: [1.6, 3.1],
       text: 'Each imp you sacrifice hurls a last firebolt at the enemy nearest your crosshair for {} damage.',
       does: (v) => [proc('sacrifice', 'sacrifice', [apply(damage(v, 'target', { name: 'Bloodbound' }))])],
     }),

@@ -49,7 +49,7 @@ const tree: TreeDef = {
     tags: ['main-attack', 'melee'],
     range: 5,
     gcd: 1.5,
-    effects: [damage(390), { type: 'restore', restore: 1 }],
+    effects: [damage(61), { type: 'restore', restore: 1 }],
     text:
       'Strike the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. ' +
       'Gives {counted(e1.restore)}.',
@@ -227,7 +227,7 @@ export const eviscerate: TreeDef = {
     tags: ['finisher'],
     cost: 2,
     range: 5,
-    effects: [damage(600, 'target')],
+    effects: [damage(94, 'target')],
     text:
       'Finisher. Strikes the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} ' +
       'damage.{if e0.radius > 0} Every enemy within {yd(e0.radius)} yd of it is hit too.{end} Costs ' +
@@ -353,7 +353,7 @@ export const rupture: TreeDef = {
     cost: 2,
     range: 5,
     // Steps make the bleed last longer rather than hit harder.
-    effects: [dot(110, 8, 1, 'target', { grows: 'duration', name: 'Rupture' })],
+    effects: [dot(17, 8, 1, 'target', { grows: 'duration', name: 'Rupture' })],
     text:
       'Finisher. Makes the enemy nearest your crosshair within {yd(range)} yd bleed for ' +
       "{overTime(e0, ' damage')}. Costs {counted(cost)}.",
@@ -465,7 +465,7 @@ export const fanOfKnives: TreeDef = {
     description: 'Throw knives in every direction, hitting every enemy around you and building resource.',
   },
   spec: {
-    effects: [damage(180, 'self', { radius: 8 }), { type: 'restore', restore: 1 }],
+    effects: [damage(28, 'self', { radius: 8 }), { type: 'restore', restore: 1 }],
     text:
       'Throws knives all around you, hitting every enemy within {yd(e0.radius)} yd for ' +
       '{int(e0.amount)} damage. Gives {counted(e1.restore)}.',
@@ -571,10 +571,10 @@ export const fanOfKnives: TreeDef = {
       name: 'Ragged Edges',
       row: 3,
       col: 3,
-      text: 'Fan of Knives leaves a bleed on every enemy it hits: 30 damage every sec for 6 sec.',
+      text: 'Fan of Knives leaves a bleed on every enemy it hits: 4.7 damage every sec for 6 sec.',
       does: () => [
         proc('hit', { all: ['fan-of-knives', 'direct-damage'] }, [
-          apply(dot(30, 6, 1, 'event', { name: 'Ragged Edges' })),
+          apply(dot(4.7, 6, 1, 'event', { name: 'Ragged Edges' })),
         ]),
       ],
     }),
@@ -597,7 +597,7 @@ export const backstab: TreeDef = {
   spec: {
     cooldown: 6,
     range: 5,
-    effects: [damage(480), { type: 'restore', restore: 2 }],
+    effects: [damage(75), { type: 'restore', restore: 2 }],
     text:
       'Strikes the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. ' +
       'Gives {counted(e1.restore)}.',
@@ -636,8 +636,8 @@ export const backstab: TreeDef = {
       row: 1,
       col: 0,
       requires: 'knife-in-the-wound',
-      text: 'Backstab also makes its target bleed for 60 damage every sec for 6 sec.',
-      does: () => [grant('backstab', dot(60, 6, 1, 'same', { name: 'Gash' }))],
+      text: 'Backstab also makes its target bleed for 9.4 damage every sec for 6 sec.',
+      does: () => [grant('backstab', dot(9.4, 6, 1, 'same', { name: 'Gash' }))],
     }),
     talent({
       id: 'twin-shadows',

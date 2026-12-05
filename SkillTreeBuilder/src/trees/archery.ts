@@ -44,7 +44,7 @@ export const aimedShot: TreeDef = {
     cost: 3,
     castTime: 2,
     range: 40,
-    effects: [damage(950)],
+    effects: [damage(148)],
     text:
       'Takes careful aim, then shoots the enemy nearest your crosshair within {yd(range)} yd for ' +
       '{int(e0.amount)} damage.{if e0.radius > 0} Every enemy within {yd(e0.radius)} yd of it is hit ' +
@@ -102,9 +102,9 @@ export const aimedShot: TreeDef = {
       name: 'Deep Wound',
       row: 2,
       col: 1,
-      text: 'Aimed Shot leaves a wound on every enemy it hits: 50 damage every sec for 8 sec.',
+      text: 'Aimed Shot leaves a wound on every enemy it hits: 7.8 damage every sec for 8 sec.',
       does: () => [
-        proc('hit', { all: ['aimed-shot', 'direct-damage'] }, [apply(dot(50, 8, 1, 'event', { name: 'Deep Wound' }))]),
+        proc('hit', { all: ['aimed-shot', 'direct-damage'] }, [apply(dot(7.8, 8, 1, 'event', { name: 'Deep Wound' }))]),
       ],
     }),
     talent({
@@ -164,7 +164,7 @@ export const multiShot: TreeDef = {
   spec: {
     cost: 2,
     range: 40,
-    effects: [damage(280, 'target', { radius: 8 })],
+    effects: [damage(44, 'target', { radius: 8 })],
     text:
       'Shoots a spread of arrows at the enemy nearest your crosshair within {yd(range)} yd: it and ' +
       'every enemy within {yd(e0.radius)} yd of it take {int(e0.amount)} damage. Costs ' +
@@ -222,9 +222,9 @@ export const multiShot: TreeDef = {
       name: 'Barbed Spread',
       row: 2,
       col: 1,
-      text: 'Multi-Shot leaves a bleed on every enemy it hits: 30 damage every sec for 6 sec.',
+      text: 'Multi-Shot leaves a bleed on every enemy it hits: 4.7 damage every sec for 6 sec.',
       does: () => [
-        proc('hit', { all: ['multi-shot', 'direct-damage'] }, [apply(dot(30, 6, 1, 'event', { name: 'Barbed Spread' }))]),
+        proc('hit', { all: ['multi-shot', 'direct-damage'] }, [apply(dot(4.7, 6, 1, 'event', { name: 'Barbed Spread' }))]),
       ],
     }),
     talent({
@@ -288,7 +288,7 @@ export const poisonArrow: TreeDef = {
   spec: {
     cost: 1,
     range: 40,
-    effects: [dot(70, 15, 1, 'target', { name: 'Poison Arrow' })],
+    effects: [dot(11, 15, 1, 'target', { name: 'Poison Arrow' })],
     text:
       'Shoots a poisoned arrow at the enemy nearest your crosshair within {yd(range)} yd: ' +
       "{overTime(e0, ' damage')}. Costs {counted(cost)}.",
@@ -397,7 +397,7 @@ export const rainOfArrows: TreeDef = {
     cost: 3,
     cooldown: 20,
     range: 40,
-    effects: [hostileZone(130, 6, 0.5, 10, { name: 'Rain of Arrows' })],
+    effects: [hostileZone(20, 6, 0.5, 10, { name: 'Rain of Arrows' })],
     text:
       'Rains arrows on a {yd(e0.radius)} yd area around the enemy nearest your crosshair for ' +
       "{sec(e0.duration)} sec. Every enemy inside takes {overTime(e0, ' damage')}. Costs " +

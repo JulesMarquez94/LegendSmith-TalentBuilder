@@ -42,7 +42,7 @@ export const doomBolt: TreeDef = {
     castTime: 2.5,
     cooldown: 15,
     range: 40,
-    effects: [damage(2000)],
+    effects: [damage(313)],
     text:
       'Hurls a bolt of doom at the enemy nearest your crosshair within {yd(range)} yd for ' +
       '{int(e0.amount)} damage, after a {sec(castTime)} sec cast. Costs at least {counted(cost)} and ' +
@@ -104,9 +104,9 @@ export const doomBolt: TreeDef = {
       row: 3,
       col: 1,
       requires: 'final-word',
-      text: 'When Doom Bolt spends 3 times its cost or more, it also blasts its target and every enemy within 8 yd for 1,500 damage.',
+      text: 'When Doom Bolt spends 3 times its cost or more, it also blasts its target and every enemy within 8 yd for 234 damage.',
       does: () => [
-        proc('cast', 'doom-bolt', [apply(damage(1500, 'target', { radius: 8, name: 'Cataclysm' }))], {
+        proc('cast', 'doom-bolt', [apply(damage(234, 'target', { radius: 8, name: 'Cataclysm' }))], {
           when: { paidAtLeast: 3 },
         }),
       ],

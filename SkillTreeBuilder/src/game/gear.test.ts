@@ -11,6 +11,8 @@ import {
   trinketPower,
   trinketStatValues,
   FULL_EPIC_MAX,
+  gearLevel,
+  requiredLevel,
   type Gear,
   type Trinket,
 } from './gear.ts'
@@ -25,9 +27,21 @@ describe('trinkets', () => {
     expect(trinketName({ ...ring, name: '   ' })).toBe('Ring of Peerlessness')
   })
 
-  it("get Power (three times the overview card's, for level 60's own +200%) and Health from item level", () => {
-    expect(trinketPower(ring)).toBe(37.2)
-    expect(trinketHealth(ring)).toBe(1121)
+  it("get Power and Health from item level: a twelfth of a quarter of that level's strength", () => {
+    // Item level 118: strength 1 + 117/59 = 2.98; 25% × 2.98 / 12 = 6.2% Power, 1,000 × that = 62 Health.
+    expect(trinketPower(ring)).toBe(6.2)
+    expect(trinketHealth(ring)).toBe(62)
+    // A level 1 item: 2.1% and 21; a level 60 one twice that.
+    expect(trinketPower({ ...ring, itemLevel: 1 })).toBe(2.1)
+    expect(trinketHealth({ ...ring, itemLevel: 1 })).toBe(21)
+    expect(trinketPower({ ...ring, itemLevel: 60 })).toBe(4.2)
+    expect(trinketHealth({ ...ring, itemLevel: 60 })).toBe(42)
+  })
+
+  it("come in tiers below 60: an item counts, and is worn, at its tier's level", () => {
+    expect([1, 19, 20, 39, 40, 59, 60, 61, 120].map(gearLevel)).toEqual([1, 1, 20, 20, 40, 40, 60, 61, 120])
+    expect([1, 19, 20, 35, 40, 59, 60, 61, 120, 200].map(requiredLevel)).toEqual([1, 1, 20, 20, 40, 40, 60, 60, 60, 60])
+    expect(trinketPower({ ...ring, itemLevel: 35 })).toBe(trinketPower({ ...ring, itemLevel: 20 }))
   })
 
   it('allow one special affix at most', () => {
@@ -42,7 +56,8 @@ describe('trinkets', () => {
     expect(totals.haste).toBeCloseTo(30 / 18 + 30 / 72, 2)
     expect(totals.crit).toBeCloseTo(50 / 18, 2)
     expect(totals.potency).toBeCloseTo(30 / 72, 2)
-    expect(totals.power).toBe(53)
+    // Item level 50 counts as tier 40: 3.5% Power, beside the ring's 6.2%.
+    expect(totals.power).toBe(9.7)
   })
 })
 

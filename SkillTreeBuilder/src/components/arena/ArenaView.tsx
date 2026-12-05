@@ -69,6 +69,8 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60))
 export function ArenaView({ kit, trees, active }: Props) {
   const [damageScale, setDamageScale] = useState(1)
   const [noDeaths, setNoDeaths] = useState<boolean | null>(null)
+  // Hard mode: the boss, its adds and their hits ×1.4. A new fight starts when it changes.
+  const [hard, setHard] = useState(false)
   const [paused, setPaused] = useState(true)
   const [, setFrame] = useState(0)
   // Build, slider and checkbox changes go into the running fight; only a new fight or a restart replaces it.
@@ -77,7 +79,7 @@ export function ArenaView({ kit, trees, active }: Props) {
   const [role, setRole] = useState(kit.role)
   if (kit.role !== role) {
     setRole(kit.role)
-    setArena(new Arena(kit, defaultFight(kit.role), { damageScale, seed: arena.options.seed + 1 }))
+    setArena(new Arena(kit, defaultFight(kit.role), { damageScale, hard, seed: arena.options.seed + 1 }))
     setNoDeaths(null)
     setPaused(true)
   }
@@ -102,8 +104,8 @@ export function ArenaView({ kit, trees, active }: Props) {
   // After using a control, hand the keyboard back to the arena so Space and the ability keys go to the game.
   const focusArena = () => canvas.current?.focus({ preventScroll: true })
 
-  const newFight = (next = scenario, deaths = noDeaths) => {
-    setArena(new Arena(kit, next, { damageScale, noDeaths: deaths ?? next.noDeaths, seed: Date.now() >>> 0 }))
+  const newFight = (next = scenario, deaths = noDeaths, isHard = hard) => {
+    setArena(new Arena(kit, next, { damageScale, hard: isHard, noDeaths: deaths ?? next.noDeaths, seed: Date.now() >>> 0 }))
     setPaused(true)
     focusArena()
   }
@@ -242,6 +244,17 @@ export function ArenaView({ kit, trees, active }: Props) {
             }}
           />
           <span>Nobody dies</span>
+        </label>
+        <label className="field field--check" title="The boss, its adds and every hit they deal ×1.4. Normal is even for your level with no gear.">
+          <input
+            type="checkbox"
+            checked={hard}
+            onChange={(e) => {
+              setHard(e.target.checked)
+              newFight(scenario, noDeaths, e.target.checked)
+            }}
+          />
+          <span>Hard</span>
         </label>
         <span className="arena__spacer" />
         <button

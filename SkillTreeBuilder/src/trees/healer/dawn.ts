@@ -25,7 +25,7 @@ const tree: TreeDef = {
   spec: {
     tags: ['main-attack'],
     range: 40,
-    effects: [damage(220), shield(350, 8, 'lowest', { name: 'Dawn Ward' })],
+    effects: [damage(34), shield(55, 8, 'lowest', { name: 'Dawn Ward' })],
     text:
       'Strike the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage, and ' +
       'ward {if e1.targets > 1}the {e1.targets} lowest-health allies{else}the lowest-health ally{end} ' +
@@ -122,8 +122,8 @@ const tree: TreeDef = {
       row: 3,
       col: 1,
       requires: 'dawnfire',
-      text: 'Dawn Bolt also heals the lowest-health ally in range for 150.',
-      does: () => [grant('tome-of-dawn', heal(150, 'lowest', { name: 'First Light' }))],
+      text: 'Dawn Bolt also heals the lowest-health ally in range for 23.',
+      does: () => [grant('tome-of-dawn', heal(23, 'lowest', { name: 'First Light' }))],
     }),
   ],
 }

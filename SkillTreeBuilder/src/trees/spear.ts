@@ -33,8 +33,8 @@ const tree: TreeDef = {
     gcd: 1,
     cycle: true,
     effects: [
-      damage(320, 'target', { name: 'Thrust', tags: ['thrust'] }),
-      damage(160, 'target', { name: 'Sweep', radius: 6, tags: ['sweep'] }),
+      damage(50, 'target', { name: 'Thrust', tags: ['thrust'] }),
+      damage(25, 'target', { name: 'Sweep', radius: 6, tags: ['sweep'] }),
     ],
     text:
       'Alternates a thrust and a sweep at the enemy nearest your crosshair within {yd(range)} yd. The ' +
@@ -88,7 +88,7 @@ const tree: TreeDef = {
       name: 'Impale',
       row: 1,
       col: 2,
-      per: [20, 40],
+      per: [3.1, 6.3],
       text: 'Thrust leaves its target bleeding for {} damage every sec for 6 sec.',
       does: (v) => [proc('hit', 'thrust', [apply(dot(v, 6, 1, 'event', { name: 'Impaled' }))])],
     }),

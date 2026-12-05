@@ -22,7 +22,7 @@ const WAKE = 4
 const WAKE_EVERY = 1
 
 /** Meteor Fall: the chance per fireball, its hit and its reach. */
-const METEOR = { chance: 5, amount: 600, radius: 4 }
+const METEOR = { chance: 5, amount: 94, radius: 4 }
 
 export const emberFlurry: TreeDef = {
   id: 'ember-flurry',
@@ -46,7 +46,7 @@ export const emberFlurry: TreeDef = {
     cost: 2.5,
     channel: 0.25,
     range: 40,
-    effects: [{ type: 'damage', amount: 240, tags: ['ember'] }],
+    effects: [{ type: 'damage', amount: 38, tags: ['ember'] }],
     text:
       'Channel: throws a fireball at the enemy nearest your crosshair within {yd(range)} yd every ' +
       '{sec(channel)} sec, for {int(e0.amount)} damage each.{if e0.splash > 0} {pct(e0.splash)}% of ' +
@@ -122,7 +122,7 @@ export const emberFlurry: TreeDef = {
       row: 2,
       col: 0,
       requires: 'hot-embers',
-      per: [15, 30],
+      per: [2.3, 4.7],
       // 30 Nov 2026 (Jules): "make it so it cannot occur more than once every 1 second" (it started a burn with every fireball
       // and every splash: more damage than the fireballs themselves).
       text: `A fireball of Ember Flurry leaves its target burning: {} damage every sec for ${WAKE} sec, each burn on its own timer. At most once every ${WAKE_EVERY} sec.`,

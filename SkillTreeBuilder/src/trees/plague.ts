@@ -32,19 +32,19 @@ export const plague: TreeDef = {
       name: 'Pox',
       castTime: 'Instant',
       range: '40 range',
-      description: 'Plague the target, causing 90 Decay damage every sec for 12 sec.',
+      description: 'Plague the target, causing 14 Decay damage every sec for 12 sec.',
     },
     {
       name: 'Blight',
       castTime: 'Instant',
       range: '40 range',
-      description: 'Plague the target, causing 70 Decay damage every sec for 18 sec.',
+      description: 'Plague the target, causing 11 Decay damage every sec for 18 sec.',
     },
     {
       name: 'Malady',
       castTime: 'Instant',
       range: '40 range',
-      description: 'Plague the target, causing 55 Decay damage every sec for 24 sec.',
+      description: 'Plague the target, causing 8.6 Decay damage every sec for 24 sec.',
     },
   ],
   spec: {
@@ -52,9 +52,9 @@ export const plague: TreeDef = {
     range: 40,
     cycle: true,
     effects: [
-      dot(90, 12, 1, 'target', { name: 'Pox' }),
-      dot(70, 18, 1, 'target', { name: 'Blight' }),
-      dot(55, 24, 1, 'target', { name: 'Malady' }),
+      dot(14, 12, 1, 'target', { name: 'Pox' }),
+      dot(11, 18, 1, 'target', { name: 'Blight' }),
+      dot(8.6, 24, 1, 'target', { name: 'Malady' }),
     ],
     text:
       'Plague the enemy nearest your crosshair within {yd(range)} yd. Each use inflicts the next of ' +

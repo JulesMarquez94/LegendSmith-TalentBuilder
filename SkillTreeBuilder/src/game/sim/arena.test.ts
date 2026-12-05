@@ -140,18 +140,18 @@ describe("Mend's tree", () => {
     run(arena, 2.1)
     // Triage: up to 50% more, here 80% of it (the tank was missing 80% of their health). Like every
     // conditional bonus, it multiplies what the talents' added % give.
-    expect(healed(arena, 'Mend')).toBeCloseTo(2400 * 1.24 * (1 + 0.5 * 0.8))
+    expect(healed(arena, 'Mend')).toBeCloseTo(375 * 1.24 * (1 + 0.5 * 0.8))
     // Echoing Mend: 40% as much on the Blade, missing 40%: Greater Mend and Triage count there too.
-    expect(healed(arena, 'Echoing Mend')).toBeCloseTo(2400 * 0.4 * 1.24 * (1 + 0.5 * 0.4))
+    expect(healed(arena, 'Echoing Mend')).toBeCloseTo(375 * 0.4 * 1.24 * (1 + 0.5 * 0.4))
   })
 
   it("turns overhealing into a shield with Mending Ward, up to 20% of the target's maximum health", () => {
     const kit = noCrits(healerKit(['mend', null, null, null, null], { mend: { 'mending-ward': 2 } }))
     const arena = new Arena(kit, QUIET, { seed: 7 })
-    healthAt(arena, { You: 2000 / 2400 })
+    healthAt(arena, { You: 900 / 1000 })
     cast(arena, 1)
     run(arena, 2.1)
-    expect(arena.player.shields.find((x) => x.name === 'Mending Ward')?.amount).toBeCloseTo(2400 * 0.2)
+    expect(arena.player.shields.find((x) => x.name === 'Mending Ward')?.amount).toBeCloseTo(1000 * 0.2)
   })
 
   it('makes the next Mend instant and free with Surge of Light, even when Empowered Mend raises its cost', () => {
@@ -174,17 +174,18 @@ describe("Mend's tree", () => {
   })
 
   it('casts Mend on whoever drops below 15% with Lifeline: free, instant, off the global cooldown, once every 45 sec', () => {
-    // 300 to everyone every second: you go 1200, 900, 600, 300 (12.5%).
-    const pulse: Scenario = { ...QUIET, events: [{ kind: 'pulse', name: 'Test pulse', every: 1, amount: 300, first: 0.5 }] }
+    // 125 to everyone every second: you go 500, 375, 250, 125 (12.5%).
+    const pulse: Scenario = { ...QUIET, events: [{ kind: 'pulse', name: 'Test pulse', every: 1, amount: 125, first: 0.5 }] }
     const arena = arenaWith(['mend', null, null, null, null], { mend: { 'swift-hands': 2, 'surge-of-light': 2, lifeline: 1 } }, pulse)
     run(arena, 3.6)
     expect(hits(arena, 'Mend')).toBe(1)
-    expect(arena.player.hp).toBeGreaterThan(2000)
+    // Mend's 375 on your 125, less the next pulse.
+    expect(arena.player.hp).toBeGreaterThanOrEqual(125 + 375 - 125)
     expect(arena.cast).toBeNull()
     expect(arena.resource).toBe(1000)
     expect(arena.use(1)).toBe('ok')
     arena.cast = null
-    // Healed to full, you drop below 15% again 7 sec later: still on its cooldown.
+    // Healed to 500, you drop below 15% again 3 sec later: still on its cooldown.
     run(arena, 8)
     expect(hits(arena, 'Mend')).toBe(1)
   })
@@ -196,7 +197,7 @@ describe("Chain Heal's tree", () => {
   it('casts in 2 sec and heals 3 allies, 25% less each jump; its talents change all of that', () => {
     const base = healerKit(['chain-heal', null, null, null, null])
     expect(chainOf(base)).toMatchObject({ castTime: 2, cooldown: 6, charges: 1 })
-    expect(chainOf(base).effects[0]).toMatchObject({ amount: 1900, bounces: 2, falloff: 25 })
+    expect(chainOf(base).effects[0]).toMatchObject({ amount: 297, bounces: 2, falloff: 25 })
     const kit = healerKit(['chain-heal', null, null, null, null], {
       'chain-heal': { 'swift-current': 2, 'extra-link': 1, 'strong-links': 3, 'quick-tide': 2, 'twin-currents': 1 },
     })
@@ -273,16 +274,16 @@ describe("Renew's tree", () => {
     cast(arena, 1)
     run(arena, 19)
     expect(hits(arena, 'Renew')).toBe(22)
-    expect(ally(arena, 'Tank').hp).toBeCloseTo(15000 + 150 * 21.6)
+    expect(ally(arena, 'Tank').hp).toBeCloseTo(1166 + 23 * 21.6)
   })
 
   it('heals 4 sec worth when it lands and again when it runs out with Renewing Burst', () => {
     const arena = new Arena(noCrits(healerKit(['renew', null, null, null, null], { renew: { 'renewing-burst': 2 } })), QUIET, { seed: 7 })
     tankAt(arena, 0.2)
     cast(arena, 1)
-    expect(ally(arena, 'Tank').hp).toBeCloseTo(6000 + 600)
+    expect(ally(arena, 'Tank').hp).toBeCloseTo(466.4 + 92)
     run(arena, 18.5)
-    expect(ally(arena, 'Tank').hp).toBeCloseTo(6000 + 600 + 2700 + 600)
+    expect(ally(arena, 'Tank').hp).toBeCloseTo(466.4 + 92 + 414 + 92)
   })
 
   it('lasts a second longer for each tick on an ally at full health with Evergreen, up to 12 sec longer', () => {
@@ -355,27 +356,28 @@ describe("Healing Rain's tree", () => {
     cast(arena, 1)
     run(arena, 10.5)
     let expected = 0
-    for (let k = 0; k < 10; k++) expected += 220 * (1 + (5 * k) / 100)
-    expect(ally(arena, 'Tank').hp).toBeCloseTo(15000 + expected)
+    for (let k = 0; k < 10; k++) expected += 34 * (1 + (5 * k) / 100)
+    expect(ally(arena, 'Tank').hp).toBeCloseTo(1166 + expected)
   })
 
   it('heals the injured inside when placed with Downburst, shared out', () => {
     const arena = new Arena(noCrits(healerKit(['healing-rain', null, null, null, null], { 'healing-rain': { downburst: 2 } })), QUIET, { seed: 7 })
     cast(arena, 1)
-    // You, the tank and the archer: 1,600 between them.
+    // You, the tank and the archer: 250 between them.
     expect(arena.meter.rows.get('Downburst')).toMatchObject({ hits: 3 })
-    expect(arena.meter.rows.get('Downburst')?.healing).toBeCloseTo(1600)
+    expect(arena.meter.rows.get('Downburst')?.healing).toBeCloseTo(250)
   })
 
   it("turns its overhealing into a shield with Overflowing Rain, up to 20% of the ally's maximum health", () => {
     const arena = new Arena(noCrits(healerKit(['healing-rain', null, null, null, null], { 'healing-rain': { 'overflowing-rain': 2 } })), QUIET, { seed: 7 })
-    for (const a of arena.allies) a.hp = a.isPlayer ? 2300 : a.maxHp
+    for (const a of arena.allies) a.hp = a.isPlayer ? 984 : a.maxHp
     cast(arena, 1)
     run(arena, 1.1)
-    // 220 on 100 missing: 120 overhealed.
-    expect(arena.player.shields.find((x) => x.name === 'Overflowing Rain')?.amount).toBeCloseTo(120)
-    run(arena, 5)
-    expect(arena.player.shields.find((x) => x.name === 'Overflowing Rain')?.amount).toBeCloseTo(480)
+    // 34 on 16 missing: 18 overhealed.
+    expect(arena.player.shields.find((x) => x.name === 'Overflowing Rain')?.amount).toBeCloseTo(18)
+    // Six more ticks of 34 fill it past the cap.
+    run(arena, 6)
+    expect(arena.player.shields.find((x) => x.name === 'Overflowing Rain')?.amount).toBeCloseTo(1000 * 0.2)
   })
 
   it('gives direct heals in your zones your zone healing bonus with Rain-Soaked', () => {
@@ -416,11 +418,11 @@ describe("Healing Rain's tree", () => {
 describe('heals', () => {
   it('land on the lowest-health ally when the cast finishes', () => {
     const arena = arenaWith(['mend', null, null, null, null])
-    ally(arena, 'Tank').hp = 3000
+    ally(arena, 'Tank').hp = 469
     cast(arena, 1)
     expect(arena.cast?.ability.name).toBe('Mend')
     run(arena, 2.1)
-    expect(ally(arena, 'Tank').hp).toBeGreaterThanOrEqual(5400)
+    expect(ally(arena, 'Tank').hp).toBeGreaterThanOrEqual(469 + 375)
   })
 
   it('tick a HoT once per interval for its whole duration', () => {
@@ -436,7 +438,7 @@ describe('heals', () => {
     run(arena, 2.1)
     // You (lowest by id), then the tank 11.5 yd away, then Blade; the archer is 14 yd from Blade.
     expect(hits(arena, 'Chain Heal')).toBe(3)
-    expect(ally(arena, 'Archer').hp).toBe(8000)
+    expect(ally(arena, 'Archer').hp).toBe(622)
   })
 
   it('heal only allies standing in a zone', () => {
@@ -445,7 +447,7 @@ describe('heals', () => {
     run(arena, 10.5)
     // Placed on you: the tank (11.5 yd) and the archer (8.06 yd) are inside its 12 yd, Blade (12.8 yd) isn't.
     expect(hits(arena, 'Healing Rain')).toBe(30)
-    expect(ally(arena, 'Blade').hp).toBe(8000)
+    expect(ally(arena, 'Blade').hp).toBe(622)
   })
 
   it('make Bloom heal only allies your HoTs or zones touch, paying per ally', () => {
@@ -473,7 +475,7 @@ describe('heals', () => {
     const arena = arenaWith([null, null, null, 'miracle', null])
     cast(arena, 4)
     expect(hits(arena, 'Miracle')).toBe(4)
-    expect(ally(arena, 'Tank').hp).toBeGreaterThanOrEqual(21000)
+    expect(ally(arena, 'Tank').hp).toBeGreaterThanOrEqual(1166 + 938)
   })
 })
 
@@ -618,7 +620,7 @@ describe('the new mechanics', () => {
     }
     expect(arena.buffs.find((b) => b.id === 'latent-charge')?.stacks).toBe(3)
     // 10% per stack, on top of Strong Current's 6%.
-    expect(arena.current(1)!.effects[0].amount).toBeCloseTo(2400 * (1 + 0.06 + 0.3))
+    expect(arena.current(1)!.effects[0].amount).toBeCloseTo(375 * (1 + 0.06 + 0.3))
     cast(arena, 1)
     expect(arena.buffs.some((b) => b.id === 'latent-charge')).toBe(false)
   })
@@ -629,8 +631,8 @@ describe('the new mechanics', () => {
     const kit: Kit = { ...base, character: { ...base.character, stats: { ...base.character.stats, dodge: 100 } } }
     const arena = new Arena(kit, pulse, { seed: 1 })
     run(arena, 3)
-    expect(arena.player.hp).toBe(1200)
-    expect(ally(arena, 'Tank').hp).toBeLessThan(15000)
+    expect(arena.player.hp).toBe(500)
+    expect(ally(arena, 'Tank').hp).toBeLessThan(1166)
   })
 })
 
@@ -638,8 +640,8 @@ describe('a changed build', () => {
   it('swaps in mid-fight, keeping health as a share', () => {
     const arena = arenaWith(['mend', null, null, null, null])
     arena.setKit(healerKit(['mend', null, null, null, null], {}, { Ring: { slot: 'Ring', rarity: 'epic', itemLevel: 120, stats: ['haste', 'crit'] } }))
-    expect(arena.player.maxHp).toBe(3540)
-    expect(arena.player.hp).toBeCloseTo(1770)
+    expect(arena.player.maxHp).toBe(1063)
+    expect(arena.player.hp).toBeCloseTo(531.5)
   })
 })
 

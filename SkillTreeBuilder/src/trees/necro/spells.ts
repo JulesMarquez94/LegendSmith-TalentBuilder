@@ -54,7 +54,7 @@ export const harvest: TreeDef = {
     // No cooldown: its cost is the only limit on how often you Harvest.
     cost: 5,
     range: 40,
-    effects: [damage(550, 'afflicted', { perEffect: 'dot' })],
+    effects: [damage(86, 'afflicted', { perEffect: 'dot' })],
     text:
       'Every enemy within {yd(range)} yd takes {int(e0.amount)} damage for each of your ' +
       'damage-over-time effects on it. Three DoTs, three times the damage. {if autocast > 0}Goes off ' +
@@ -201,7 +201,7 @@ export const festeringRot: TreeDef = {
   spec: {
     cost: 3,
     range: 40,
-    effects: [dot(20, 24, 1, 'target', { rolling: true, name: 'Festering Rot' })],
+    effects: [dot(3.1, 24, 1, 'target', { rolling: true, name: 'Festering Rot' })],
     text:
       'Adds {if e0.stacks > 1}{e0.stacks} stacks{else}a stack{end} of Festering Rot to the enemy ' +
       'nearest your crosshair within {yd(range)} yd. {if e0.burst > 0}Each stack deals nothing over ' +
@@ -312,7 +312,7 @@ export const festeringRot: TreeDef = {
 const POX = { all: ['miasma', 'dot'] } as const
 const MIASMA_RADIUS = 8
 const pox = (target: 'event' | 'self', extra: Partial<EffectSpec> = {}) =>
-  dot(15, 18, 1, target, { name: 'Pox', key: 'miasma:pox', rolling: true, ...extra })
+  dot(2.3, 18, 1, target, { name: 'Pox', key: 'miasma:pox', rolling: true, ...extra })
 
 export const miasma: TreeDef = {
   ...book,
@@ -397,7 +397,7 @@ export const miasma: TreeDef = {
       row: 1,
       col: 3,
       requires: 'clinging-cloud',
-      per: [200, 400],
+      per: [31, 63],
       text: 'Miasma also deals {} damage to every enemy in its area when you place it.',
       does: (v) => [grant('miasma', damage(v, 'target', { radius: MIASMA_RADIUS, name: 'Noxious Burst' }))],
     }),
@@ -465,7 +465,7 @@ export const necroticExplosion: TreeDef = {
     cost: 1,
     castTime: 1.5,
     range: 40,
-    effects: [damage(450, 'target', { radius: 8 })],
+    effects: [damage(70, 'target', { radius: 8 })],
     text:
       'Blows up the enemy nearest your crosshair within {yd(range)} yd, dealing {int(e0.amount)} ' +
       'damage to it and every enemy within {yd(e0.radius)} yd of it. Costs {counted(cost)}.',
@@ -513,10 +513,10 @@ export const necroticExplosion: TreeDef = {
       name: 'Necrotic Burn',
       row: 2,
       col: 1,
-      text: 'Necrotic Explosion leaves a burn on every enemy it hits: 40 damage every sec for 8 sec.',
+      text: 'Necrotic Explosion leaves a burn on every enemy it hits: 6.3 damage every sec for 8 sec.',
       does: () => [
         proc('hit', { all: ['necrotic-explosion', 'direct-damage'] }, [
-          apply(dot(40, 8, 1, 'event', { name: 'Necrotic Burn' })),
+          apply(dot(6.3, 8, 1, 'event', { name: 'Necrotic Burn' })),
         ]),
       ],
     }),
@@ -574,7 +574,7 @@ export const ashfall: TreeDef = {
     cost: 1,
     cooldown: 10,
     range: 40,
-    effects: [hostileZone(120, 8, 1, 8, { name: 'Ashfall' })],
+    effects: [hostileZone(19, 8, 1, 8, { name: 'Ashfall' })],
     text:
       'Rains ash in a {yd(e0.radius)} yd area around the enemy nearest your crosshair for ' +
       "{sec(e0.duration)} sec. Every enemy inside takes {overTime(e0, ' damage')}. Costs " +
@@ -614,9 +614,9 @@ export const ashfall: TreeDef = {
       row: 1,
       col: 0,
       requires: 'smoldering-ash',
-      text: 'Ashfall leaves Cinders on the enemies it hits: 30 damage every sec for 4 sec.',
+      text: 'Ashfall leaves Cinders on the enemies it hits: 4.7 damage every sec for 4 sec.',
       // Only Ashfall's own ticks: Cinders carries the Ashfall tag too, and mustn't keep refreshing itself.
-      does: () => [proc('hit', { all: ['ashfall', 'zone'] }, [apply(dot(30, 4, 1, 'event', { name: 'Cinders' }))])],
+      does: () => [proc('hit', { all: ['ashfall', 'zone'] }, [apply(dot(4.7, 4, 1, 'event', { name: 'Cinders' }))])],
     }),
     talent({
       id: 'twin-ash',

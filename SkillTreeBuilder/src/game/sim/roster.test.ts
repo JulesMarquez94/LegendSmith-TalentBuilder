@@ -13,11 +13,11 @@ const DUMMIES = scenario('dummies')
 const SWAP: Scenario = {
   ...scenario('dungeon'),
   party: [
-    { name: 'Tank', role: 'tank', maxHp: 30000, home: { x: 30, y: 15.5 }, dps: 0 },
-    { name: 'Off tank', role: 'tank', maxHp: 30000, home: { x: 31.2, y: 15.5 }, dps: 0 },
+    { name: 'Tank', role: 'tank', maxHp: 4680, home: { x: 30, y: 15.5 }, dps: 0 },
+    { name: 'Off tank', role: 'tank', maxHp: 4680, home: { x: 31.2, y: 15.5 }, dps: 0 },
   ],
   boss: { name: 'Boss', maxHp: Infinity },
-  events: [{ kind: 'melee', every: 1, amount: 1000, swap: 5 }],
+  events: [{ kind: 'melee', every: 1, amount: 156, swap: 5 }],
   botHealer: undefined,
   noDeaths: true,
 }
@@ -64,7 +64,7 @@ describe('a tank', () => {
   })
 
   it('pulls the boss off the other tank with Provoke', () => {
-    const kit = withStats(kitFor(sword, ['provoke', null, null, null, null, null]), { health: 30000 })
+    const kit = withStats(kitFor(sword, ['provoke', null, null, null, null, null]), { health: 4680 })
     const arena = new Arena(kit, SWAP, { seed: 1 })
     // From 5 sec the boss swings at the off tank.
     run(arena, 5.5)
@@ -97,7 +97,7 @@ describe('the tank role abilities', () => {
 
   it('strikes the enemies around you with Retribution when you take damage, healing you for half of it', () => {
     // Enough health that no swing is a killing blow.
-    const arena = new Arena(withStats(kitFor(sword, ['retribution', null, null, null, null, null]), { health: 10000 }), SWAP, { seed: 1 })
+    const arena = new Arena(withStats(kitFor(sword, ['retribution', null, null, null, null, null]), { health: 1560 }), SWAP, { seed: 1 })
     expect(arena.use(1)).toBe('Retribution is passive')
     run(arena, 3.1)
     // Three swings, three strikes on the boss beside you.
@@ -135,7 +135,7 @@ describe('the tank role abilities', () => {
   it("leaves a hit bigger than an ally's whole health to them alone", () => {
     const arena = new Arena(withStats(kitFor(sword, [null, 'shared-burden', null, null, null, null]), { health: 100000 }), pulses(1, 20000), { seed: 1 })
     run(arena, 1.1)
-    // 20,000 on 16,000 health: nothing comes to you but your own 20,000.
+    // 20,000 on 1,244 health: nothing comes to you but your own 20,000.
     expect(arena.player.maxHp - arena.player.hp).toBeCloseTo(20000)
   })
 })
@@ -147,45 +147,46 @@ describe('the Sword & Shield', () => {
     cast(arena, 0)
     expect(arena.meter.resourceGained.get('Shield Bash')).toBe(5)
     run(arena, 3)
-    // One swing a second for 1,000: 42% of your 2,400 health, but only 10% a second counts, at 0.4 a 1%.
+    // One swing a second for 156: 15.6% of your 1,000 health, but only 10% a second counts, at 0.4 a 1%.
     expect(arena.meter.resourceGained.get('Taking damage')).toBeCloseTo(12)
   })
 
   it('gives 0.4 fervor for each 1% of your health a hit takes, under the cap', () => {
-    const arena = new Arena(withStats(kitFor(sword, [null, null, null, null, null, null]), { health: 25000 }), SWAP, { seed: 1 })
+    const arena = new Arena(withStats(kitFor(sword, [null, null, null, null, null, null]), { health: 3900 }), SWAP, { seed: 1 })
     run(arena, 3.1)
-    // Swings of about 1,000 on 25,000 health: about 4% each, all of it counted.
-    const lost = (100 * (25000 - arena.player.hp)) / 25000
+    // Swings of about 156 on 3,900 health: about 4% each, all of it counted.
+    const lost = (100 * (3900 - arena.player.hp)) / 3900
     expect(lost).toBeGreaterThan(11)
     expect(arena.meter.resourceGained.get('Taking damage')).toBeCloseTo(0.4 * lost)
   })
 
   it('counts what a shield soaks, and one big hit only up to the cap', () => {
-    const kit = withStats(kitFor(sword, ['shield-block', null, null, null, null, null]), { health: 10000 })
+    const kit = withStats(kitFor(sword, ['shield-block', null, null, null, null, null]), { health: 1560 })
     const arena = new Arena(kit, SWAP, { seed: 1 })
     arena.resource = 30
     cast(arena, 1)
     const before = arena.meter.resourceGained.get('Taking damage') ?? 0
     run(arena, 1)
-    // Shield Block soaks the 1,000 (10% of 10,000): it still counts, all 10% (4 fervor).
-    expect(arena.player.hp).toBe(10000)
+    // Shield Block soaks the 156 (10% of 1,560): it still counts, all 10% (4 fervor).
+    expect(arena.player.hp).toBe(1560)
     expect((arena.meter.resourceGained.get('Taking damage') ?? 0) - before).toBeCloseTo(4)
   })
 
   it('spends fervor on Shield Block, a shield on you', () => {
-    const kit = withStats(kitFor(sword, ['shield-block', null, null, null, null, null]), { health: 10000 })
+    const kit = withStats(kitFor(sword, ['shield-block', null, null, null, null, null]), { health: 1560 })
     const arena = new Arena(kit, DUMMIES, { seed: 1 })
     arena.resource = 30
     cast(arena, 1)
     expect(arena.resource).toBe(0)
-    expect(arena.player.shields).toEqual([expect.objectContaining({ name: 'Shield Block', amount: 2000 })])
+    expect(arena.player.shields).toEqual([expect.objectContaining({ name: 'Shield Block', amount: 313 })])
   })
 
   it('caps Shield Block, like every shield, at half your health', () => {
-    const arena = new Arena(kitFor(sword, ['shield-block', null, null, null, null, null]), DUMMIES, { seed: 1 })
+    // A bare kit's 1,000 health no longer caps the 313: the old bare 2,400 health, ÷ 6.4 like the shield.
+    const arena = new Arena(withStats(kitFor(sword, ['shield-block', null, null, null, null, null]), { health: 375 }), DUMMIES, { seed: 1 })
     arena.resource = 30
     cast(arena, 1)
-    expect(arena.player.shields[0].amount).toBe(1200)
+    expect(arena.player.shields[0].amount).toBe(375 / 2)
   })
 })
 
@@ -214,15 +215,15 @@ describe('the Tome of Dawn', () => {
     cast(arena, 0)
     const warded = arena.allies.filter((a) => a.shields.length > 0)
     expect(warded).toHaveLength(1)
-    expect(warded[0].shields[0]).toMatchObject({ name: 'Dawn Ward', amount: 350 })
+    expect(warded[0].shields[0]).toMatchObject({ name: 'Dawn Ward', amount: 55 })
   })
 
   it('counts what the ward soaks as healing on the meter', () => {
     // The practice party loses health all the time, so the ward is used up within a few seconds.
     const arena = new Arena(kitFor(dawn, [null, null, null, null, null, null]), scenario('practice'), { seed: 1 })
     cast(arena, 0)
-    run(arena, 3)
-    expect(arena.meter.rows.get('Dawn Ward')?.healing).toBeCloseTo(350)
+    run(arena, 5)
+    expect(arena.meter.rows.get('Dawn Ward')?.healing).toBeCloseTo(55)
   })
 
   it('pays for the shared heals with light', () => {

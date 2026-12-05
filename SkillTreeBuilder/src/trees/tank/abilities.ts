@@ -45,7 +45,7 @@ export const provoke: TreeDef = {
     range: 30,
     cooldown: 8,
     gcd: 0,
-    effects: [damage(80, 'target', { taunt: 6 })],
+    effects: [damage(13, 'target', { taunt: 6 })],
     text:
       'Taunts the enemy nearest your crosshair within {yd(range)} yd{if e0.radius > 0} and every enemy ' +
       'within {yd(e0.radius)} yd of it{end}: they take {int(e0.amount)} damage and attack only you for ' +
@@ -117,7 +117,7 @@ export const provoke: TreeDef = {
       name: 'Brazen',
       row: 2,
       col: 3,
-      per: [300, 600],
+      per: [47, 94],
       text: 'When you cast Provoke, you shield yourself for {} for 6 sec.',
       does: (v) => [proc('cast', 'provoke', [apply(shield(v, 6, 'self', { name: 'Brazen' }))])],
     }),
@@ -193,7 +193,7 @@ export const standFirm: TreeDef = {
       name: 'Second Breath',
       row: 1,
       col: 0,
-      per: [600, 1200],
+      per: [94, 188],
       text: 'When you cast Stand Firm, you shield yourself for {} for 8 sec.',
       does: (v) => [proc('cast', 'stand-firm', [apply(shield(v, 8, 'self', { name: 'Second Breath' }))])],
     }),
@@ -261,7 +261,7 @@ export const tremor: TreeDef = {
   spec: {
     cost: 2,
     cooldown: 6,
-    effects: [damage(260, 'self', { radius: 8, taunt: 4 })],
+    effects: [damage(41, 'self', { radius: 8, taunt: 4 })],
     text:
       'Every enemy within {yd(e0.radius)} yd of you takes {int(e0.amount)} damage and attacks only you ' +
       'for {sec(e0.taunt)} sec. Costs {counted(cost)}.',
@@ -327,7 +327,7 @@ export const tremor: TreeDef = {
       name: 'Fractured Ground',
       row: 2,
       col: 0,
-      per: [30, 60],
+      per: [4.7, 9.4],
       text: 'Tremor leaves every enemy it hits bleeding for {} damage every sec for 6 sec.',
       does: (v) => [
         proc('hit', { all: ['tremor', 'direct-damage'] }, [apply(dot(v, 6, 1, 'event', { name: 'Fractured Ground' }))]),
@@ -377,7 +377,7 @@ export const shieldBlock: TreeDef = {
     cooldown: 12,
     charges: 2,
     gcd: 0,
-    effects: [shield(2000, 6, 'self')],
+    effects: [shield(313, 6, 'self')],
     text:
       'Raise your shield: it soaks the next {int(e0.amount)} damage you take within {sec(e0.duration)} ' +
       'sec. Costs {counted(cost)}. Off the global cooldown.',
@@ -431,7 +431,7 @@ export const shieldBlock: TreeDef = {
       name: 'Spiked Shield',
       row: 1,
       col: 3,
-      per: [150, 300],
+      per: [23, 47],
       text: 'When you cast Shield Block, every enemy within 5 yd of you takes {} damage.',
       does: (v) => [
         proc('cast', 'shield-block', [apply(damage(v, 'self', { radius: 5, name: 'Spiked Shield' }))]),
@@ -464,7 +464,7 @@ export const shieldBlock: TreeDef = {
       row: 3,
       col: 0,
       requires: 'reinforced-rim',
-      per: [300, 600],
+      per: [47, 94],
       text: 'When you cast Shield Block, every ally within 40 yd is shielded for {} for 6 sec.',
       does: (v) => [proc('cast', 'shield-block', [apply(shield(v, 6, 'all', { name: 'Bastion' }))])],
     }),
@@ -489,7 +489,7 @@ export const retribution: TreeDef = {
     passive: { on: 'hurt', match: 'hurt' },
     // At most once a second, so a stream of small hits doesn't set it off twenty times over.
     cooldown: 1,
-    effects: [damage(250, 'self', { radius: 8, lifesteal: 50 })],
+    effects: [damage(39, 'self', { radius: 8, lifesteal: 50 })],
     text:
       'Passive. Whenever you take damage, Retribution strikes every enemy within {yd(e0.radius)} yd of ' +
       'you for {int(e0.amount)} damage, and heals you for {pct(e0.lifesteal)}% of the damage it deals. ' +

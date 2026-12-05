@@ -29,7 +29,7 @@ const tree: TreeDef = {
     tags: ['main-attack', 'melee'],
     range: 5,
     gcd: 1.5,
-    effects: [damage(300), { type: 'restore', restore: 0.5 }],
+    effects: [damage(47), { type: 'restore', restore: 0.5 }],
     text:
       'Bash the enemy nearest your crosshair within {yd(range)} yd for {int(e0.amount)} damage. Gives ' +
       '{counted(e1.restore)}.',
@@ -82,7 +82,7 @@ const tree: TreeDef = {
       name: 'Rampart',
       row: 1,
       col: 1,
-      per: [300, 600],
+      per: [47, 94],
       text: 'When Shield Bash critically strikes, it shields you for {} for 6 sec.',
       does: (v) => [
         proc('crit', { all: ['main-attack', 'direct-damage'] }, [apply(shield(v, 6, 'self', { name: 'Rampart' }))]),
