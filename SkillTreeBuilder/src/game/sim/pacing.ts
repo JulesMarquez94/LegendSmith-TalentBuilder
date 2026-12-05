@@ -111,7 +111,7 @@ export function pacing(artifact: ArtifactDef, ranks: Ranks, options: PacingOptio
  * The spell a weapon's pacing spends on, in points: 3 (Aimed Shot's size) for most. A healer's heals
  * cost more of a bigger pool: Mend's 130 mana on the Lifewarden Staff, 100 light on the Tome of Dawn.
  */
-export const PACING_COST: Readonly<Record<string, number>> = { 'lifewarden-staff': 130, 'tome-of-dawn': 100 }
+export const PACING_COST: Readonly<Record<string, number>> = { 'lifewarden-staff': 130, 'tome-of-dawn': 100, 'dewlight-wings': 130 }
 
 export const pacingCost = (artifact: ArtifactDef) => PACING_COST[artifact.id] ?? 3
 

@@ -64,7 +64,7 @@ Renew, Retribution and Shared Burden.
 
 ## The artifacts
 
-At least two for every seat in a group (three ranged since the Fire Staff). Each artifact's `reach`
+At least two for every seat in a group (three healers since the Wings, four ranged since the Fire Staff and the Wings). Each artifact's `reach`
 (melee or ranged) and role set its seat, and the picker groups them by it.
 
 | Seat | Artifact | Resource | Main attack | File |
@@ -73,11 +73,13 @@ At least two for every seat in a group (three ranged since the Fire Staff). Each
 | Tank | **Greatsword** (first version) | Momentum | Wide Swing | `src/trees/tank/greatsword.ts` |
 | Healer | Lifewarden Staff | Mana | Radiant Bolt | `src/trees/healer/staff.ts` |
 | Healer | **Tome of Dawn** (first version) | Light | Dawn Bolt | `src/trees/healer/dawn.ts` |
+| Healer | **Dewlight Wings** (WIP, 5 Dec) | Dew | Moonmote | `src/trees/wings/dewlight.ts` |
 | Melee damage | Twin Daggers | Combo points | Quick Strike | `src/trees/daggers.ts` |
 | Melee damage | **Spear** (first version) | Vigor | Thrust and Sweep | `src/trees/spear.ts` |
 | Ranged damage | Tome of Summoning | Imps | Summon Imp | `src/trees/necro/tome.ts` |
 | Ranged damage | Ashwood Longbow | Focus | Swift Arrow | `src/trees/bow.ts` |
 | Ranged damage | **Fire Staff** (WIP: talents under test) | Mana | Fireball | `src/trees/fire/staff.ts` |
+| Ranged damage | **Nightshade Wings** (WIP, 5 Dec) | Venom | Nightshade Dart | `src/trees/wings/nightshade.ts` |
 
 The four **first versions** were improvised so every seat has two weapons, and are meant to be replaced
 by their real designs. Each sets `firstVersion: true`, opens with a `FIRST VERSION` comment and says so
@@ -118,7 +120,8 @@ Jules's rules (29 Nov 2026), for every weapon and role:
 `src/game/sim/pacing.ts` measures it in the arena instead of on paper, so everything that feeds the
 resource counts: regeneration, gains, crit procs, refunds, cheaper spells, faster casts. The weapon
 starts empty at level 60 with no gear, uses its main attack, and casts a do-nothing 3-point spell
-whenever it can afford it (healers: one of 130 mana on the staff, 100 light on the Tome of Dawn).
+whenever it can afford it (healers: one of 130 mana on the staff, 100 light on the Tome of Dawn, 130 dew on
+Dewlight Wings).
 **Steady** is the seconds per spell once the fight is going; **opener** the seconds from the first
 cast to the first spell. `fullBuilds` lists every way to spend 10 points in a tree, and
 `pacing.test.ts` holds every weapon to the 50% cap (`fastestBuilds`: every full build screened on a
@@ -148,6 +151,8 @@ they stand:
 | Twin Daggers | 10 combo points | 5.6 sec | 4.6 sec | 22% |
 | Lifewarden Staff (130 mana) | 1,000 mana | 6.8 sec | 4.9 sec | 39% |
 | Tome of Dawn (100 light) | 600 light | 6.6 sec | 4.7 sec | 40% |
+| Dewlight Wings (130 dew) | 800 dew | 7.2 sec | 5.1 sec | 42% |
+| Nightshade Wings | 100 venom | 5.6 sec | 3.9 sec | 45% |
 | Sword & Shield (hit by a boss) | 100 fervor | 5.6 sec | 4.0 sec | 39% |
 | Greatsword (hit by a boss) | 100 momentum | 6.0 sec | 4.1 sec | 48% |
 
@@ -288,6 +293,25 @@ you attack to ward, not to refill. The shared heals cost light unchanged (Mend: 
 shields bigger and longer, wards more allies per bolt, shields allies when direct heals crit
 (Afterglow) and casts direct heals faster. Shields are capped at half the ally's health, and what they
 soak counts as healing on the meter.
+
+The **Wings** (5 Dec 2026, Jules: "wings for healers and then wings for damage dealers, two different
+artifacts, same animation base") are a pair: in the game both make you smaller and hover on fey wings
+with the same animations. Neither is a weapon (no `traits`), so they cast every spell of their role but
+no weapon strikes. Both trees lean on gliding: the arena's `moving` event, once a second you move.
+- **Dewlight Wings** (healer) keeps a heal over time on everyone. **Moonmote**, its main attack, a 1.5 sec
+  cast, hits for 40 and sends a mote of moonlight (12 a second for 6 sec) to the lowest-health ally that
+  doesn't have one. **Dew** is its resource: 800, full at the start, 18 a second back on its own. Its tree:
+  stronger and longer motes, Twin Motes (two allies a cast), Glide Grace (heals the lowest ally every second
+  you glide), Windborne (each second of gliding makes your next heal spell 25% faster, instant at 4), and
+  Dewfall, the keystone (a mote that runs out lands 2 sec more and gives back 10 dew).
+- **Nightshade Wings** (ranged damage) builds a poison and keeps it up. **Nightshade Dart**, its main
+  attack, a 1.2 sec cast, hits for 24 and adds a stack of **Nightshade** (3 a second per stack for 8 sec, up
+  to 5 stacks, every dart refreshes them) and gives 8 **venom** (100, empty at the start, no regeneration).
+  Its tree: stronger and higher-stacking poison, Wilting (darts hit harder per stack on the target),
+  Virulence (a crit spreads the poison to an enemy within 10 yd), Glide Strike (each second of gliding makes
+  the next dart 34% faster and 15% harder, instant at 3) and Nightbloom, the keystone (every fifth dart is
+  instant, adds 2 stacks and gives twice the venom). Untalented it deals what the bow and the Fire Staff do
+  on the dummies (about 34 a second at level 1). `src/game/sim/wings.test.ts` checks every talent.
 
 ## The damage weapons
 
@@ -891,7 +915,8 @@ sitting on a log, and the campfire scene is `CampScene.tsx`.
 Everything lives in `src/trees/`:
 
 - `index.ts`: the point rules, the artifacts, the list of trees and the starting loadout.
-- `healer/`: the Lifewarden Staff, the Tome of Dawn and the heals and ultimates. `mobility.ts`: Dash,
+- `healer/`: the Lifewarden Staff, the Tome of Dawn and the heals and ultimates. `wings/`: the Wings,
+  Dewlight (healer) and Nightshade (ranged damage). `mobility.ts`: Dash,
   Teleport, Sprint.
 - `tank/`: the Sword & Shield, the Greatsword and the tank abilities. `spear.ts`: the Spear.
 - `plague.ts`: the Plague tree from `Plague - Skill Tree.pptx`, with placeholder icons.
